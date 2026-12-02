@@ -51,7 +51,23 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 ## Progress
 
 - [x] Inspect current app UI, Miuix module/version, and `miuix/example` conventions.
-- [ ] Add source-based Miuix build integration, CI, and initial Miuix theme/component infrastructure.
-- [ ] Convert the app shell, route stack, and primary tabs to the Miuix example structure.
-- [ ] Migrate all phone/TV/player UI call sites to Miuix components and remove Material 3.
-- [ ] Complete CI/device regressions and update this checklist with evidence.
+- [x] Add source-based Miuix build integration, CI, and initial Miuix theme/component infrastructure.
+- [x] Convert the app shell and primary tabs to the Miuix example structure (`MiuixTheme`, Miuix `Scaffold`,
+      Miuix `NavigationBar`/`NavigationRail`, `HorizontalPager` for HOME/CATEGORY/FAVORITES/MINE).
+- [ ] Model secondary screens as `miuix-nav` `NavKey` routes and render them through `NavDisplay`.
+- [ ] Merge duplicate Warm/Immersive/Cards screen families into state-driven Miuix content.
+- [ ] Migrate remaining dialogs/sheets/preferences/lists/player/TV chrome off the transitional adapter.
+- [ ] Remove the transitional adapter and the `androidx.compose.material:material-icons-extended` dependency.
+- [x] CI gate is green: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` on GitHub Actions.
+
+## CI notes
+
+- GitHub Actions checks the app out at `app/` and `compose-miuix-ui/miuix` at `miuix/`, so
+  `includeBuild("../miuix")` resolves in the workspace.
+- The app pins AGP `9.5.3` to match the Miuix source build; mixing AGP versions in one composite build is
+  rejected by Gradle.
+- `miuix-blur` declares `minSdk 33`; the manifest overrides it with `tools:overrideLibrary` and liquid-glass
+  surfaces are only composed when `supportsLiquidGlass()` is true, falling back to the classic bar on older devices.
+- Material 3 is no longer a production dependency; only instrumentation tests still reference it until they are
+  moved to the Miuix test surface.
+
