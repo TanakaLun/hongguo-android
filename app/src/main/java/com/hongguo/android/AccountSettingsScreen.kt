@@ -20,7 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -104,7 +109,6 @@ internal fun AccountSettingsScreen(
         }
     }
 
-    val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
 
     Column(
@@ -112,19 +116,12 @@ internal fun AccountSettingsScreen(
             .fillMaxSize()
             .testTag("account_settings_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("账号设置", "返回软件设置", "account_settings_back", onBack)
 
         if (state.message != null || state.loginDiagnostic != null) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Cream,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, Line, RoundedCornerShape(18.dp)),
-            ) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.defaultColors(color = Cream)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -169,6 +166,7 @@ internal fun AccountSettingsScreen(
         }
 
         // 1. Account Identity & Status Card
+        SmallTitle("账号")
         AccountSettingsIdentityCard(
             state = state,
             historyCount = historyCount,
@@ -184,14 +182,8 @@ internal fun AccountSettingsScreen(
         )
 
         // 2. Watch Progress Sync & Cloud Sync Card
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape)
-                .testTag("account_settings_sync_card"),
-        ) {
+        SmallTitle("观看进度同步")
+        Card(Modifier.fillMaxWidth().testTag("account_settings_sync_card")) {
             Column {
                 SettingSwitch(
                     title = "同步此后观看进度",
@@ -216,70 +208,41 @@ internal fun AccountSettingsScreen(
 
                 // Sync status & pending progress queue
                 val canFlush = signedIn && state.syncEnabled && state.pendingProgressCount > 0 && !state.busy
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("account_settings_sync_status")
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (signedIn && state.syncEnabled) StatusOkSoft else Cream),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.CloudSync,
-                            contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                            tint = if (signedIn && state.syncEnabled) StatusOk else Muted,
-                        )
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("进度上报状态", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = when {
-                                !signedIn -> "未连接云账号，播放进度仅保存在当前设备"
-                                state.pendingProgressCount > 0 -> "还有 ${state.pendingProgressCount} 条观看进度待确认上报"
-                                state.lastSyncAt > 0L -> "最近云端同步：${formatAccountSyncTime(state.lastSyncAt)}"
-                                state.syncEnabled -> "等待新的播放记录触发自动上报"
-                                else -> "已暂停上报，本机观看记录不受影响"
-                            },
-                            color = if (signedIn && state.pendingProgressCount > 0) StatusWarn else Muted,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            modifier = if (state.pendingProgressCount > 0) Modifier.testTag("account_pending_progress") else Modifier,
-                        )
-                    }
-                    if (canFlush) {
-                        Surface(
-                            shape = CircleShape,
-                            color = SoftOrange,
+                BasicComponent(
+                    title = "进度上报状态",
+                    summary = when {
+                        !signedIn -> "未连接云账号，播放进度仅保存在当前设备"
+                        state.pendingProgressCount > 0 -> "还有 ${state.pendingProgressCount} 条观看进度待确认上报"
+                        state.lastSyncAt > 0L -> "最近云端同步：${formatAccountSyncTime(state.lastSyncAt)}"
+                        state.syncEnabled -> "等待新的播放记录触发自动上报"
+                        else -> "已暂停上报，本机观看记录不受影响"
+                    },
+                    startAction = {
+                        Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .testTag("account_settings_flush")
-                                .clickable { accountModel.flushProgress(ownerKey) },
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (signedIn && state.syncEnabled) StatusOkSoft else Cream),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = "立即上报",
-                                color = AccentInk,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            Icon(
+                                imageVector = AppIcons.CloudSync,
+                                contentDescription = null,
+                                modifier = Modifier.size(19.dp),
+                                tint = if (signedIn && state.syncEnabled) StatusOk else Muted,
                             )
                         }
-                    } else {
-                        Surface(
-                            shape = CircleShape,
-                            color = when {
-                                !signedIn -> Cream
-                                state.syncEnabled -> StatusOkSoft
-                                else -> Cream
-                            },
-                        ) {
+                    },
+                    endActions = {
+                        if (canFlush) {
+                            TextButton(
+                                onClick = { accountModel.flushProgress(ownerKey) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("account_settings_flush"),
+                            ) {
+                                Text("立即上报", color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        } else {
                             Text(
                                 text = when {
                                     !signedIn -> "仅本机"
@@ -289,11 +252,11 @@ internal fun AccountSettingsScreen(
                                 color = if (signedIn && state.syncEnabled) StatusOk else Muted,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
-                    }
-                }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("account_settings_sync_status"),
+                )
 
                 HorizontalDivider(
                     color = Line.copy(alpha = 0.55f),
@@ -326,13 +289,8 @@ internal fun AccountSettingsScreen(
         }
 
         // 3. Account & Session Management Card
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("账号管理")
+        Card(Modifier.fillMaxWidth()) {
             Column {
                 ArrowPreference(
                     title = if (signedIn) "我的账号" else "登录与连接方式",
@@ -400,13 +358,7 @@ internal fun AccountSettingsScreen(
         }
 
         // 4. Data Isolation & Privacy Card
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, RoundedCornerShape(18.dp)),
-        ) {
+        Card(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.Top,

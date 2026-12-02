@@ -34,8 +34,10 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -642,18 +644,11 @@ internal fun SystemSettingsScreen(
             .fillMaxSize()
             .testTag("settings_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("软件设置", "返回我的", "settings_back", onBack)
-        val shape = RoundedCornerShape(22.dp)
-        Surface(
-            shape = shape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, shape),
-        ) {
+        SmallTitle("个性化")
+        Card(Modifier.fillMaxWidth()) {
             Column {
                 SettingsHubRow(
                     title = "外观设置",
@@ -665,6 +660,7 @@ internal fun SystemSettingsScreen(
                     tag = "settings_theme",
                     onClick = onAppearance,
                 )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(start = 60.dp, end = 16.dp))
                 SettingsHubRow(
                     title = "播放设置",
                     subtitle = "自动连播、预加载、画中画、倍速与弹幕",
@@ -675,6 +671,11 @@ internal fun SystemSettingsScreen(
                     tag = "settings_playback",
                     onClick = onPlayback,
                 )
+            }
+        }
+        SmallTitle("账号与数据")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
                 SettingsHubRow(
                     title = "账号设置",
                     subtitle = "登录状态、观看进度同步与云端管理",
@@ -685,6 +686,7 @@ internal fun SystemSettingsScreen(
                     tag = "settings_account",
                     onClick = onAccount,
                 )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(start = 60.dp, end = 16.dp))
                 SettingsHubRow(
                     title = "存储设置",
                     subtitle = "查看缓存占用与清理缓存",
@@ -733,45 +735,28 @@ private fun SettingsHubRow(
     )
 }
 
-/** 外观设置: 主题样式 + 外观模式 + 底栏样式. Preserves theme_screen / theme_option_* / theme_mode_* / settings_navbar_* tags. */
+/**
+ * 外观设置: 主题样式、外观模式、底栏样式与界面模式.
+ *
+ * Grouped like the Miuix example: a [SmallTitle] per section, one [Card] per section, and Miuix preference
+ * controls inside (`TabRow` for the three-state appearance mode, `OverlayDropdownPreference` for the rest).
+ */
 @Composable
 internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -> Unit) {
-    val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .testTag("theme_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("外观设置", "返回软件设置", "theme_back", onBack)
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+        SmallTitle("主题样式")
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("主题样式", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(state.themeStyle.label, color = AccentInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AppThemeStyle.entries.forEach { style ->
@@ -780,64 +765,22 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                             selected = state.themeStyle == style,
                             modifier = Modifier.weight(1f),
                             previewDark = LocalHongguoPalette.current.isDark,
-                        ) {
-                            model.setThemeStyle(style)
-                        }
+                        ) { model.setThemeStyle(style) }
                     }
                 }
-                Text(
-                    text = state.themeStyle.summary,
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 19.sp,
-                )
+                Text(state.themeStyle.summary, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
             }
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("外观模式", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        SmallTitle("外观模式")
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val current = state.themeMode.orDefaultFor(state.themeStyle)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Cream)
-                        .padding(4.dp)
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        val selected = current == mode
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) CardSurface else Color.Transparent)
-                                .selectable(selected = selected, role = Role.RadioButton) { model.setThemeMode(mode) }
-                                .testTag("theme_mode_${mode.key}"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = mode.label,
-                                color = if (selected) AccentInk else Muted,
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            )
-                        }
-                    }
-                }
+                TabRow(
+                    tabs = ThemeMode.entries.map { it.label },
+                    selectedTabIndex = ThemeMode.entries.indexOf(current).coerceAtLeast(0),
+                    onTabSelected = { model.setThemeMode(ThemeMode.entries[it]) },
+                    modifier = Modifier.fillMaxWidth().testTag("theme_mode"),
+                )
                 Text(
                     text = "三套主题均有浅色与深色；沉浸暗场的刷剧画面始终保持深色。",
                     color = Muted,
@@ -846,47 +789,26 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
                 )
             }
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            NavBarStyleSetting(state.navBarStyle, model::setNavBarStyle)
-        }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            DisplayModeSetting()
-        }
+        SmallTitle("导航栏")
+        Card(Modifier.fillMaxWidth()) { NavBarStyleSetting(state.navBarStyle, model::setNavBarStyle) }
+        SmallTitle("界面模式")
+        Card(Modifier.fillMaxWidth()) { DisplayModeSetting() }
     }
 }
 
 @Composable
 internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -> Unit) {
-    val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .testTag("playback_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("播放设置", "返回软件设置", "playback_back", onBack)
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("播放行为")
+        Card(Modifier.fillMaxWidth()) {
             Column {
                 SettingSwitch(
                     title = "自动连播下一集",
@@ -895,10 +817,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     tag = "settings_autoplay",
                     onChange = model::setAutoPlayNext,
                 )
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingSwitch(
                     title = "下一集预加载",
                     subtitle = "提前准备少量内容，关闭可节省流量",
@@ -906,10 +825,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     tag = "settings_preload",
                     onChange = model::setPreloadNext,
                 )
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingSwitch(
                     title = "返回桌面时自动进入画中画",
                     subtitle = "播放时按主页键或用手势返回桌面，可在小窗中继续观看",
@@ -919,33 +835,30 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
             }
         }
-        Card(modifier = Modifier.fillMaxWidth()) {
-            OverlayDropdownPreference(
-                items = PlaybackQualities.map { playbackQualityLabel(it) },
-                selectedIndex = PlaybackQualities.indexOf(state.playbackQuality).coerceAtLeast(0),
-                title = "默认播放清晰度",
-                summary = "默认自动，本集无所选档位时自动匹配最接近画质",
-                modifier = Modifier.testTag("settings_quality"),
-                onSelectedIndexChange = { model.setDefaultPlaybackQuality(PlaybackQualities[it]) },
-            )
+        SmallTitle("默认画质与倍速")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                OverlayDropdownPreference(
+                    items = PlaybackQualities.map { playbackQualityLabel(it) },
+                    selectedIndex = PlaybackQualities.indexOf(state.playbackQuality).coerceAtLeast(0),
+                    title = "默认播放清晰度",
+                    summary = "默认自动，本集无所选档位时自动匹配最接近画质",
+                    modifier = Modifier.testTag("settings_quality"),
+                    onSelectedIndexChange = { model.setDefaultPlaybackQuality(PlaybackQualities[it]) },
+                )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                OverlayDropdownPreference(
+                    items = PlaybackSpeeds.map { playbackSpeedLabel(it) },
+                    selectedIndex = PlaybackSpeeds.indexOf(state.playbackSpeed).coerceAtLeast(0),
+                    title = "默认播放倍速",
+                    summary = "播放页内可随时切换，设置会记住最近一次选择",
+                    modifier = Modifier.testTag("settings_speed"),
+                    onSelectedIndexChange = { model.setPlaybackSpeed(PlaybackSpeeds[it]) },
+                )
+            }
         }
-        Card(modifier = Modifier.fillMaxWidth()) {
-            OverlayDropdownPreference(
-                items = PlaybackSpeeds.map { playbackSpeedLabel(it) },
-                selectedIndex = PlaybackSpeeds.indexOf(state.playbackSpeed).coerceAtLeast(0),
-                title = "默认播放倍速",
-                summary = "播放页内可随时切换，设置会记住最近一次选择",
-                modifier = Modifier.testTag("settings_speed"),
-                onSelectedIndexChange = { model.setPlaybackSpeed(PlaybackSpeeds[it]) },
-            )
-        }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("弹幕")
+        Card(Modifier.fillMaxWidth()) {
             SettingSwitch(
                 title = "默认开启官方弹幕",
                 subtitle = "播放页仍可随时微调显示区域、字号与透明度",
@@ -1014,24 +927,17 @@ internal fun StorageSettingsScreen(
         }
     }
 
-    val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .testTag("storage_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("存储设置", "返回软件设置", "storage_back", onBack)
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("缓存占用")
+        Card(Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1109,44 +1015,34 @@ internal fun StorageSettingsScreen(
                 }
 
                 val canClearAll = !loading && !clearing && snapshot.totalBytes > 0L
-                Surface(
+                Button(
+                    onClick = ::clearAll,
+                    modifier = Modifier.fillMaxWidth().testTag("storage_clear_all"),
+                    enabled = canClearAll,
                     shape = CircleShape,
-                    color = if (canClearAll) Orange else Cream,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clip(CircleShape)
-                        .testTag("storage_clear_all")
-                        .clickable(enabled = canClearAll, onClick = ::clearAll),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    ) {
-                        if (clearing) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Muted)
-                        } else {
-                            Icon(
-                                AppIcons.Delete,
-                                null,
-                                Modifier.size(17.dp),
-                                tint = if (canClearAll) OnOrange else Muted,
-                            )
-                        }
-                        Text(
-                            text = when {
-                                clearing -> "正在清理缓存…"
-                                canClearAll -> "一键清理全部缓存（${CacheStorage.formatBytes(snapshot.totalBytes)}）"
-                                else -> "缓存已清空"
-                            },
-                            color = if (canClearAll) OnOrange else Muted,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
+                    if (clearing) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Muted)
+                    } else {
+                        Icon(
+                            AppIcons.Delete,
+                            null,
+                            Modifier.size(17.dp),
+                            tint = if (canClearAll) OnOrange else Muted,
                         )
                     }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = when {
+                            clearing -> "正在清理缓存…"
+                            canClearAll -> "一键清理全部缓存（${CacheStorage.formatBytes(snapshot.totalBytes)}）"
+                            else -> "缓存已清空"
+                        },
+                        color = if (canClearAll) OnOrange else Muted,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
 
                 feedback?.let { message ->
@@ -1167,7 +1063,8 @@ internal fun StorageSettingsScreen(
                 }
             }
         }
-        Card(modifier = Modifier.fillMaxWidth(), containerColor = CardSurface) {
+        SmallTitle("按类型清理")
+        Card(Modifier.fillMaxWidth()) {
             Column {
                 CacheItemRow(
                     title = "视频播放缓存",
@@ -1206,13 +1103,7 @@ internal fun StorageSettingsScreen(
                 )
             }
         }
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, RoundedCornerShape(18.dp)),
-        ) {
+        Card(Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.Top,
@@ -1277,7 +1168,7 @@ private fun CacheItemRow(
     )
 }
 
-/** 关于软件: 品牌版本卡 + 检查更新 / 启动查新 / 更新线路 + 开源许可. */
+/** 关于软件: 版本、更新与开源信息, grouped with [SmallTitle]/[Card]. */
 @Composable
 internal fun AboutSoftwareScreen(
     updateState: UpdateUiState,
@@ -1285,7 +1176,6 @@ internal fun AboutSoftwareScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val cardShape = RoundedCornerShape(22.dp)
     val navClearance = LocalNavClearance.current
     val update = updateState.update
 
@@ -1294,21 +1184,13 @@ internal fun AboutSoftwareScreen(
             .fillMaxSize()
             .testTag("about_screen")
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 28.dp + navClearance),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("关于软件", "返回我的", "about_back", onBack)
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("版本")
+        Card(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -1332,90 +1214,42 @@ internal fun AboutSoftwareScreen(
                 }
             }
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        SmallTitle("更新")
+        Card(Modifier.fillMaxWidth()) {
             Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("update_check")
-                        .clickable(onClick = updateModel::checkForUpdates)
-                        .padding(horizontal = 16.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SoftOrange),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(AppIcons.SystemUpdate, null, Modifier.size(19.dp), tint = AccentInk)
-                    }
-                    val pct = updateState.downloadProgress?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("检查更新", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = when {
-                                updateState.downloading -> if (pct != null) "正在后台下载更新 $pct%，完成后自动安装" else "正在后台下载更新，完成后自动安装"
-                                updateState.downloadedFile != null && update != null -> "v${update.versionName} 已校验就绪，点此安装"
-                                updateState.checking -> "正在检查新版本…"
-                                update != null -> "发现新版 v${update.versionName}，点此下载"
-                                else -> "当前已是最新版本"
-                            },
-                            color = Muted,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (updateState.checking) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentInk)
-                    } else if (updateState.downloading) {
-                        Surface(shape = CircleShape, color = SoftOrange) {
-                            Text(
-                                text = if (pct != null) "$pct%" else "下载中",
-                                color = AccentInk,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
+                val pct = updateState.downloadProgress?.let { (it.coerceIn(0f, 1f) * 100).toInt() }
+                ArrowPreference(
+                    title = "检查更新",
+                    summary = when {
+                        updateState.downloading -> if (pct != null) "正在后台下载更新 $pct%，完成后自动安装" else "正在后台下载更新，完成后自动安装"
+                        updateState.downloadedFile != null && update != null -> "v${update.versionName} 已校验就绪，点此安装"
+                        updateState.checking -> "正在检查新版本…"
+                        update != null -> "发现新版 v${update.versionName}，点此下载"
+                        else -> "当前已是最新版本"
+                    },
+                    startAction = {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SoftOrange),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(AppIcons.SystemUpdate, null, Modifier.size(19.dp), tint = AccentInk)
                         }
-                    } else if (updateState.downloadedFile != null && update != null) {
-                        Surface(shape = CircleShape, color = StatusOk) {
-                            Text(
-                                text = "安装",
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
+                    },
+                    endActions = {
+                        when {
+                            updateState.checking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentInk)
+                            updateState.downloading -> StatusBadge(if (pct != null) "$pct%" else "下载中", SoftOrange, AccentInk)
+                            updateState.downloadedFile != null && update != null -> StatusBadge("安装", StatusOk, Color.White)
+                            update != null -> StatusBadge("NEW", Orange, OnOrange)
                         }
-                    } else if (update != null) {
-                        Surface(shape = CircleShape, color = Orange) {
-                            Text(
-                                text = "NEW",
-                                color = OnOrange,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    }
-                    Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
-                }
-
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    },
+                    modifier = Modifier.testTag("update_check"),
+                    onClick = updateModel::checkForUpdates,
                 )
-
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingSwitch(
                     title = "启动时检查更新",
                     subtitle = "后台静默检查，下载与安装仍需确认",
@@ -1423,77 +1257,59 @@ internal fun AboutSoftwareScreen(
                     tag = "settings_auto_update",
                     onChange = updateModel::setAutomaticChecksEnabled,
                 )
-
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("about_update_source")
-                        .clickable(enabled = !updateState.downloading) {
-                            val entries = UpdateSource.entries
-                            val next = entries[(entries.indexOf(updateState.source) + 1) % entries.size]
-                            updateModel.selectSource(next)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("更新线路", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                ArrowPreference(
+                    title = "更新线路",
+                    summary = "下载源不可用时可在各线路之间切换",
+                    endActions = {
                         Text(updateState.source.label, color = AccentInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                        Icon(AppIcons.ChevronRight, null, Modifier.size(16.dp), tint = Muted)
-                    }
-                }
-            }
-        }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.UPDATE_REPOSITORY}")),
-                                )
-                            }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("开源项目与发布页", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text(BuildConfig.UPDATE_REPOSITORY, color = Muted, fontSize = 12.sp)
-                }
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    },
+                    modifier = Modifier.testTag("about_update_source"),
+                    enabled = !updateState.downloading,
+                    onClick = {
+                        val entries = UpdateSource.entries
+                        val next = entries[(entries.indexOf(updateState.source) + 1) % entries.size]
+                        updateModel.selectSource(next)
+                    },
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("开源许可", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("GPL-3.0-only", color = Muted, fontSize = 12.sp)
-                }
             }
         }
+        SmallTitle("开源")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                ArrowPreference(
+                    title = "开源项目与发布页",
+                    summary = BuildConfig.UPDATE_REPOSITORY,
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${BuildConfig.UPDATE_REPOSITORY}")),
+                            )
+                        }
+                    },
+                )
+                HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                BasicComponent(
+                    title = "开源许可",
+                    endActions = {
+                        Text("GPL-3.0-only", color = Muted, fontSize = 12.sp)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A small rounded label used for update state (NEW / 安装 / 下载百分比). */
+@Composable
+private fun StatusBadge(text: String, background: Color, content: Color) {
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(background)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(text, color = content, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1654,97 +1470,36 @@ private fun PreviewNav(p: HongguoPalette) {
 private fun DisplayModeSetting() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(TvMode.read(context)) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("界面模式", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Cream)
-                .padding(4.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            DisplayMode.entries.forEach { option ->
-                val selected = mode == option
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) CardSurface else Color.Transparent)
-                        .selectable(selected = selected, role = Role.RadioButton) {
-                            mode = option
-                            val activity = context.findActivity()
-                            if (activity != null) TvMode.applySelectionFromPhone(activity, option)
-                            else TvMode.write(context, option)
-                        }
-                        .testTag("settings_display_mode_${option.key}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = option.label,
-                        color = if (selected) AccentInk else Muted,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                }
-            }
-        }
-        Text(
-            text = "自动识别电视与机顶盒；选择「电视」可立即切换至遥控器大屏界面，在电视版「我的」中可随时切回。",
-            color = Muted,
-            fontSize = 12.sp,
-            lineHeight = 19.sp,
-        )
-    }
+    OverlayDropdownPreference(
+        items = DisplayMode.entries.map { it.label },
+        selectedIndex = DisplayMode.entries.indexOf(mode).coerceAtLeast(0),
+        title = "界面模式",
+        summary = "自动识别电视与机顶盒；选择「电视」可立即切换为遥控器大屏界面，「我的」中可随时切回。",
+        modifier = Modifier.testTag("settings_display_mode"),
+        onSelectedIndexChange = { index ->
+            val option = DisplayMode.entries[index]
+            mode = option
+            val activity = context.findActivity()
+            if (activity != null) TvMode.applySelectionFromPhone(activity, option)
+            else TvMode.write(context, option)
+        },
+    )
 }
 
-/** 底栏样式: two-way choice, applied immediately so the bar below changes while the user watches. */
+/** 底栏样式: applied immediately so the bar below changes while the user watches. */
 @Composable
 private fun NavBarStyleSetting(selected: NavBarStyle, onSelect: (NavBarStyle) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("底栏样式", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("液态玻璃：页面在半透明胶囊下滚动，Android 12 及以上有模糊与折射效果", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-        }
-        val pill = rememberTabIndicator()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Cream)
-                .padding(3.dp)
-                .slidingPill(pill, selected, CardSurface, corner = 10.dp)
-                .selectableGroup(),
-        ) {
-            NavBarStyle.entries.forEach { style ->
-                val isSelected = style == selected
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .tabAnchor(pill, style)
-                        .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(style) }
-                        .testTag("settings_navbar_${style.key}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = style.label,
-                        color = if (isSelected) Ink else Muted,
-                        fontSize = 14.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                }
-            }
-        }
-    }
+    OverlayDropdownPreference(
+        items = NavBarStyle.entries.map { it.label },
+        selectedIndex = NavBarStyle.entries.indexOf(selected).coerceAtLeast(0),
+        title = "底栏样式",
+        summary = when (selected) {
+            NavBarStyle.CLASSIC -> "页面在实心底栏上方结束，适合大多数机型"
+            NavBarStyle.GLASS -> "页面在半透明胶囊下滚动，Android 12 及以上有模糊与折射效果"
+        },
+        modifier = Modifier.testTag("settings_navbar"),
+        onSelectedIndexChange = { onSelect(NavBarStyle.entries[it]) },
+    )
 }
 
 @Composable
