@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
@@ -1165,13 +1167,7 @@ internal fun StorageSettingsScreen(
                 }
             }
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
+        Card(modifier = Modifier.fillMaxWidth(), containerColor = CardSurface) {
             Column {
                 CacheItemRow(
                     title = "视频播放缓存",
@@ -1257,41 +1253,28 @@ private fun CacheItemRow(
     tag: String,
     onClear: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+    BasicComponent(
+        title = title,
+        summary = subtitle,
+        startAction = { Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor)) },
+        endActions = {
+            Text(CacheStorage.formatBytes(bytes), color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.width(6.dp))
+            TextButton(
+                onClick = onClear,
+                enabled = enabled,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.testTag(tag),
             ) {
-                Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(CacheStorage.formatBytes(bytes), color = Muted, fontSize = 12.sp)
+                Text(
+                    text = if (bytes > 0L) "清理" else "已清",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
-            Text(subtitle, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Surface(
-            shape = CircleShape,
-            color = if (enabled) Cream else Color.Transparent,
-            modifier = Modifier
-                .clip(CircleShape)
-                .testTag(tag)
-                .clickable(enabled = enabled, onClick = onClear),
-        ) {
-            Text(
-                text = if (bytes > 0L) "清理" else "已清",
-                color = if (enabled) Ink else Muted.copy(alpha = 0.65f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
-    }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** 关于软件: 品牌版本卡 + 检查更新 / 启动查新 / 更新线路 + 开源许可. */

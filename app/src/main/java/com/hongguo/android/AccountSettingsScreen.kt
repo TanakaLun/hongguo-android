@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -301,66 +302,26 @@ internal fun AccountSettingsScreen(
 
                 // Manual cloud library refresh
                 val canRefresh = (signedIn || sessionStatus == AccountSessionStatus.NEEDS_VERIFICATION) && !state.busy
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("account_settings_refresh")
-                        .clickable(enabled = canRefresh, onClick = accountModel::refresh)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (canRefresh) StatusBlueSoft else Cream),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (state.busy) {
-                            CircularProgressIndicator(Modifier.size(17.dp), strokeWidth = 2.dp, color = StatusBlue)
-                        } else {
-                            Icon(
-                                imageVector = AppIcons.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(19.dp),
-                                tint = if (canRefresh) StatusBlue else Muted,
-                            )
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = if (sessionStatus == AccountSessionStatus.NEEDS_VERIFICATION) "重新验证并刷新账号" else "刷新账号数据",
-                            color = if (canRefresh || state.busy) Ink else Ink.copy(alpha = 0.55f),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = when {
-                                state.busy -> "正在与红果云端同步数据…"
-                                signedIn -> "更新观看历史、收藏、点赞和预约"
-                                sessionStatus == AccountSessionStatus.NEEDS_VERIFICATION -> "恢复网络后可重新验证账号并刷新数据"
-                                else -> "登录红果账号后可手动刷新"
-                            },
-                            color = Muted,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (canRefresh) Cream else Color.Transparent,
-                    ) {
+                ArrowPreference(
+                    title = if (sessionStatus == AccountSessionStatus.NEEDS_VERIFICATION) "重新验证并刷新账号" else "刷新账号数据",
+                    summary = when {
+                        state.busy -> "正在与红果云端同步数据…"
+                        signedIn -> "更新观看历史、收藏、点赞和预约"
+                        sessionStatus == AccountSessionStatus.NEEDS_VERIFICATION -> "恢复网络后可重新验证账号并刷新数据"
+                        else -> "登录红果账号后可手动刷新"
+                    },
+                    endActions = {
                         Text(
                             text = if (state.busy) "同步中" else "刷新",
                             color = if (canRefresh) Ink else Muted.copy(alpha = 0.65f),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
-                    }
-                }
+                    },
+                    modifier = Modifier.testTag("account_settings_refresh"),
+                    enabled = canRefresh,
+                    onClick = accountModel::refresh,
+                )
             }
         }
 
@@ -373,42 +334,23 @@ internal fun AccountSettingsScreen(
                 .border(1.dp, Line, cardShape),
         ) {
             Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("account_settings_open_account")
-                        .clickable(onClick = onOpenAccount)
-                        .padding(horizontal = 16.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Cream),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(AppIcons.Person, null, Modifier.size(19.dp), tint = Ink)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = if (signedIn) "我的账号" else "登录与连接方式",
-                            color = Ink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = if (signedIn) "查看账号的收藏、点赞和预约" else "支持手机验证码和扫码登录",
-                            color = Muted,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
-                }
-
+                ArrowPreference(
+                    title = if (signedIn) "我的账号" else "登录与连接方式",
+                    summary = if (signedIn) "查看账号的收藏、点赞和预约" else "支持手机验证码和扫码登录",
+                    startAction = {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Cream),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(AppIcons.Person, null, Modifier.size(19.dp), tint = Ink)
+                        }
+                    },
+                    modifier = Modifier.testTag("account_settings_open_account"),
+                    onClick = onOpenAccount,
+                )
                 if (hasSavedSession || localResetRequired) {
                     HorizontalDivider(
                         color = Line.copy(alpha = 0.55f),
