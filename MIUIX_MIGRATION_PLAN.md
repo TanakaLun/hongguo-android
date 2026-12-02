@@ -36,7 +36,9 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 1. **Build and reference setup (this change):** include the sibling Miuix source build, align wrapper/plugin versions with `../miuix`, add a PR CI workflow, document the migration contract, replace the app theme foundation with `MiuixTheme` while retaining the existing palette, and establish Miuix component adapters.
 2. **Application shell:** replace the root Material scaffold with Miuix `Scaffold`; migrate classic navigation to Miuix `NavigationBar`/`NavigationRail`; put the four primary destinations on a saved `HorizontalPager`; preserve system-bar and wide-window behavior.
 3. **Navigation:** model detail and secondary screens as stable `NavKey` routes; render them through `miuix-nav` `NavDisplay`; preserve origin/back behavior and add route/back-stack tests.
-4. **Screen families:** merge duplicate Warm/Immersive/Cards implementations into state-driven Miuix screen content, retaining theme style as presentation configuration rather than duplicate business flows.
+4. **Screen families:** keep Warm/Immersive/Cards as presentation variants, but route all of them through one
+   state-driven dispatch (`MainTabContent`, `SecondaryTabPage`, `DetailPage`) and shared Miuix primitives instead
+   of duplicating navigation, settings, account, and player flows per style.
 5. **Component migration:** migrate search/forms, settings/preferences, filters/tabs, dialogs/sheets, cards/lists, progress/snackbars, then player and TV chrome. Keep native/media rendering and input-specific focus code behind explicit platform seams.
 6. **Quality gate and cleanup:** add Miuix UI tests for navigation, selection, dialogs, theme modes, and screen state; remove transitional Material adapters and Material 3 dependencies only after import/search checks show zero app-owned Compose Material 3 use; run CI and device smoke tests.
 
@@ -76,4 +78,18 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
   surfaces are only composed when `supportsLiquidGlass()` is true, falling back to the classic bar on older devices.
 - Material 3 is no longer a production dependency; only instrumentation tests still reference it until they are
   moved to the Miuix test surface.
+- The three theme styles remain separate layouts by design; only their state, navigation, and component
+  layer are shared.
+
+## Device acceptance checklist
+
+- [ ] Four primary tabs: swipe the pager, tap the navigation bar/rail, and confirm both stay in sync.
+- [ ] Detail: open from home, discovery, search results, and rank; back button and predictive-back swipe both
+      return to the page the user came from.
+- [ ] Secondary routes: search, rank, account, settings, appearance, playback, account settings, storage,
+      about, play history, local favorites; each back gesture lands on its origin.
+- [ ] Player overlays a detail page, and back closes the player before the detail page.
+- [ ] Liquid glass appears on Android 13+; Android 12 and below fall back to the classic navigation bar.
+- [ ] Warm / Immersive / Cards layouts render correctly in light and dark mode, including rotation.
+- [ ] Settings switches, quality/speed dropdowns, and theme choices persist across restart.
 
