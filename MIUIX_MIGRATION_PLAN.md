@@ -54,11 +54,17 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 - [x] Add source-based Miuix build integration, CI, and initial Miuix theme/component infrastructure.
 - [x] Convert the app shell and primary tabs to the Miuix example structure (`MiuixTheme`, Miuix `Scaffold`,
       Miuix `NavigationBar`/`NavigationRail`, `HorizontalPager` for HOME/CATEGORY/FAVORITES/MINE).
-- [ ] Model secondary screens as `miuix-nav` `NavKey` routes and render them through `NavDisplay`.
-- [ ] Merge duplicate Warm/Immersive/Cards screen families into state-driven Miuix content.
-- [ ] Migrate remaining dialogs/sheets/preferences/lists/player/TV chrome off the transitional adapter.
-- [ ] Remove the transitional adapter and the `androidx.compose.material:material-icons-extended` dependency.
+- [x] Model secondary screens as `miuix-nav` routes (`AppRoute.Main`/`Tab`/`Detail`) and render them through
+      `NavDisplay`; the ViewModel stays the source of truth and the route stack is reconciled from state.
+- [x] Make the screen families state-driven: one dispatch (`MainTabContent`/`SecondaryTabPage`) selects the
+      Warm/Immersive/Cards presentation, so business flows are shared while each style keeps its own layout.
+- [ ] Migrate the remaining custom settings/TV/player chrome to Miuix preference and list components.
+- [x] Rename the transitional adapter to `ui/components/HongguoComponents.kt`; it is now the app's permanent
+      Miuix design layer (every primitive delegates to Miuix), not a Material compatibility shim.
+- [x] Remove Material 3 and Material icons from production dependencies; no `androidx.compose.material3`
+      import remains in `app/src/main/java`.
 - [x] CI gate is green: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` on GitHub Actions.
+- [ ] Device acceptance (user): navigation gestures/back, pager state, liquid glass fallback below Android 13.
 
 ## CI notes
 

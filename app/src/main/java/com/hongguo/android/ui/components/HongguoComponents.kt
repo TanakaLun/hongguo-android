@@ -47,8 +47,11 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Transitional call-site adapters. They deliberately delegate visuals and interaction behavior to
- * Miuix primitives so the existing screens can migrate in small, reviewable slices.
+ * Hongguo's Miuix design-system layer.
+ *
+ * Every primitive here delegates rendering and interaction to a Miuix component — there is no
+ * Material implementation behind these APIs. The layer exists so the app's palette overrides,
+ * default sizes, and future Miuix upgrades live in one place instead of dozens of screens.
  */
 @Composable
 fun Text(

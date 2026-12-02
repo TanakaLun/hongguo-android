@@ -174,7 +174,7 @@ class MainActivity : ComponentActivity() {
                                 state.selectedCard?.let { add(AppRoute.Detail(it.id)) }
                             }
                         }
-                        val navBackStack = remember { navBackStackOf(AppRoute.Main) }
+                        val navBackStack = remember { navBackStackOf(*desiredRoutes.toTypedArray()) }
                         LaunchedEffect(desiredRoutes) { navBackStack.reconcileWith(desiredRoutes) }
                         Column(Modifier.fillMaxSize()
                             .then(if (floatingNav && !glassOverVideo) Modifier.glassBackdropSource(backdrop).background(Canvas) else Modifier)
