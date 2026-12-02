@@ -27,6 +27,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: compose-miuix-ui/miuix
+          # Pinned so the composite build does not drift with Miuix main (module names change between commits).
+          ref: 583e87235aceafb0033717d3154acdacb7151008
           path: miuix
 
       - name: Set up JDK 21
