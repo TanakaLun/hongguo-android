@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.input.KeyboardActions
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,8 +55,10 @@ fun Text(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    autoSize: TextAutoSize? = null,
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
+    fontStyle: FontStyle? = null,
     textAlign: TextAlign? = null,
     lineHeight: TextUnit = TextUnit.Unspecified,
     letterSpacing: TextUnit = TextUnit.Unspecified,
@@ -67,8 +71,10 @@ fun Text(
     text = text,
     modifier = modifier,
     color = color,
+    autoSize = autoSize,
     fontSize = fontSize,
     fontWeight = fontWeight,
+    fontStyle = fontStyle,
     textAlign = textAlign,
     lineHeight = lineHeight,
     letterSpacing = letterSpacing,
@@ -135,6 +141,7 @@ fun TextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val contentColor = MiuixTheme.colorScheme.primary
@@ -148,7 +155,7 @@ fun TextButton(
             contentColor = contentColor,
             disabledContentColor = MiuixTheme.colorScheme.disabledOnSurface,
         ),
-        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+        insideMargin = contentPadding,
         content = content,
     )
 }
@@ -329,10 +336,14 @@ fun LinearProgressIndicator(
     modifier: Modifier = Modifier,
     progress: (() -> Float)? = null,
     color: Color = MiuixTheme.colorScheme.primary,
+    trackColor: Color = MiuixTheme.colorScheme.secondaryContainer,
 ) = MiuixLinearProgressIndicator(
     modifier = modifier,
     progress = progress?.invoke(),
-    colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = color),
+    colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
+        foregroundColor = color,
+        backgroundColor = trackColor,
+    ),
 )
 
 @Immutable
@@ -392,8 +403,10 @@ fun FilterChip(
 @Composable
 fun AlertDialog(
     onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
 ) {
@@ -402,7 +415,10 @@ fun AlertDialog(
         title = null,
         onDismissRequest = onDismissRequest,
     ) {
-        androidx.compose.foundation.layout.Column {
+        androidx.compose.foundation.layout.Column(modifier) {
+            icon?.let {
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.Center) { it() }
+            }
             title?.invoke()
             text?.invoke()
             Row(

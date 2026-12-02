@@ -293,6 +293,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         }
+                        }
                         if (floatingNav) HongguoTheme(layout, dark = dark || feedDark, applyToWindow = false) {
                             val placement = if (glassRail) Modifier.align(Alignment.CenterStart)
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))

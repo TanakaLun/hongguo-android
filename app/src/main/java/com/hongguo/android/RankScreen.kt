@@ -4,8 +4,7 @@ import com.hongguo.android.ui.components.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScrollimport androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.hongguo.account.protocol.RankBoard
 import com.hongguo.account.protocol.RankEntry
+import top.yukonga.miuix.kmp.basic.TabRow
 import java.util.Locale
 
 /** Header button that opens the full boards. */
@@ -87,20 +87,14 @@ private fun RankHeader(state: HongguoUiState, model: HongguoViewModel) {
         }
         val boards = RankBoard.entries
         val selectedIndex = if (state.actorRankSelected) boards.size else state.rankBoard.ordinal
-        val tabs: @Composable () -> Unit = {
-            boards.forEachIndexed { index, board ->
-                RankTab(board.label, "rank_board_${board.route}", selectedIndex == index) { model.selectRankBoard(board) }
-            }
-            RankTab("演员榜", "rank_board_actors", state.actorRankSelected, model::selectActorRank)
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val minimumTabWidth = with(LocalDensity.current) { 45.sp.toDp() } + 16.dp
-            if (maxWidth < minimumTabWidth * (boards.size + 1)) {
-                ScrollableTabRow(selectedIndex, containerColor = Canvas, contentColor = AccentInk, edgePadding = 0.dp, tabs = tabs)
-            } else {
-                TabRow(selectedIndex, containerColor = Canvas, contentColor = AccentInk, tabs = tabs)
-            }
-        }
+        TabRow(
+            tabs = boards.map { it.label } + "演员榜",
+            selectedTabIndex = selectedIndex,
+            onTabSelected = { index ->
+                if (index < boards.size) model.selectRankBoard(boards[index]) else model.selectActorRank()
+            },
+            modifier = Modifier.fillMaxWidth().testTag("rank_tabs"),
+        )
         if (state.actorRankSelected) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,14 +107,6 @@ private fun RankHeader(state: HongguoUiState, model: HongguoViewModel) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RankTab(label: String, tag: String, selected: Boolean, onClick: () -> Unit) {
-    Tab(selected = selected, onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
-        selectedContentColor = AccentInk, unselectedContentColor = Muted) {
-        Text(label, fontSize = 15.sp, maxLines = 1)
     }
 }
 
