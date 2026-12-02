@@ -33,6 +33,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -658,10 +663,6 @@ internal fun SystemSettingsScreen(
                     tag = "settings_theme",
                     onClick = onAppearance,
                 )
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(start = 68.dp, end = 16.dp),
-                )
                 SettingsHubRow(
                     title = "播放设置",
                     subtitle = "自动连播、预加载、画中画、倍速与弹幕",
@@ -672,10 +673,6 @@ internal fun SystemSettingsScreen(
                     tag = "settings_playback",
                     onClick = onPlayback,
                 )
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(start = 68.dp, end = 16.dp),
-                )
                 SettingsHubRow(
                     title = "账号设置",
                     subtitle = "登录状态、观看进度同步与云端管理",
@@ -685,10 +682,6 @@ internal fun SystemSettingsScreen(
                     iconTint = StatusWarn,
                     tag = "settings_account",
                     onClick = onAccount,
-                )
-                HorizontalDivider(
-                    color = Line.copy(alpha = 0.55f),
-                    modifier = Modifier.padding(start = 68.dp, end = 16.dp),
                 )
                 SettingsHubRow(
                     title = "存储设置",
@@ -716,40 +709,26 @@ private fun SettingsHubRow(
     tag: String,
     onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(tag)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(iconBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, Modifier.size(20.dp), tint = iconTint)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Surface(shape = CircleShape, color = Cream) {
-            Text(
-                text = pill,
-                color = Ink,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            )
-        }
-        Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = Muted)
-    }
+    ArrowPreference(
+        title = title,
+        summary = subtitle,
+        startAction = {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(iconBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, Modifier.size(18.dp), tint = iconTint)
+            }
+        },
+        endActions = {
+            Text(pill, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        },
+        modifier = Modifier.testTag(tag),
+        onClick = onClick,
+    )
 }
 
 /** 外观设置: 主题样式 + 外观模式 + 底栏样式. Preserves theme_screen / theme_option_* / theme_mode_* / settings_navbar_* tags. */
@@ -938,149 +917,25 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 )
             }
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text("默认播放清晰度", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "默认自动，本集无所选档位时自动匹配最接近画质",
-                            color = Muted,
-                            fontSize = 12.sp,
-                            lineHeight = 19.sp,
-                        )
-                    }
-                    Text(
-                        text = playbackQualityLabel(state.playbackQuality),
-                        color = AccentInk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PlaybackQualities.forEach { quality ->
-                        val selected = state.playbackQuality == quality
-                        val label = playbackQualityLabel(quality)
-                        val tagId = quality.ifEmpty { "auto" }
-                        val chipShape = RoundedCornerShape(12.dp)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 40.dp)
-                                .clip(chipShape)
-                                .background(if (selected) SoftOrange else Canvas)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (selected) Orange else Color.Transparent,
-                                    shape = chipShape,
-                                )
-                                .selectable(selected = selected, role = Role.RadioButton) {
-                                    model.setDefaultPlaybackQuality(quality)
-                                }
-                                .testTag("settings_quality_$tagId"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (selected) AccentInk else Ink,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            OverlayDropdownPreference(
+                items = PlaybackQualities.map { playbackQualityLabel(it) },
+                selectedIndex = PlaybackQualities.indexOf(state.playbackQuality).coerceAtLeast(0),
+                title = "默认播放清晰度",
+                summary = "默认自动，本集无所选档位时自动匹配最接近画质",
+                modifier = Modifier.testTag("settings_quality"),
+                onSelectedIndexChange = { model.setDefaultPlaybackQuality(PlaybackQualities[it]) },
+            )
         }
-        Surface(
-            shape = cardShape,
-            color = CardSurface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Line, cardShape),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text("默认播放倍速", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = playbackSpeedLabel(state.playbackSpeed),
-                        color = AccentInk,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlaybackSpeeds.chunked(4).forEach { row ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            row.forEach { speed ->
-                                val selected = state.playbackSpeed == speed
-                                val label = playbackSpeedLabel(speed)
-                                val chipShape = RoundedCornerShape(12.dp)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 40.dp)
-                                        .clip(chipShape)
-                                        .background(if (selected) SoftOrange else Canvas)
-                                        .border(
-                                            width = 1.dp,
-                                            color = if (selected) Orange else Color.Transparent,
-                                            shape = chipShape,
-                                        )
-                                        .selectable(selected = selected, role = Role.RadioButton) {
-                                            model.setPlaybackSpeed(speed)
-                                        }
-                                        .testTag("settings_speed_$label"),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = if (selected) AccentInk else Ink,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        Card(modifier = Modifier.fillMaxWidth()) {
+            OverlayDropdownPreference(
+                items = PlaybackSpeeds.map { playbackSpeedLabel(it) },
+                selectedIndex = PlaybackSpeeds.indexOf(state.playbackSpeed).coerceAtLeast(0),
+                title = "默认播放倍速",
+                summary = "播放页内可随时切换，设置会记住最近一次选择",
+                modifier = Modifier.testTag("settings_speed"),
+                onSelectedIndexChange = { model.setPlaybackSpeed(PlaybackSpeeds[it]) },
+            )
         }
         Surface(
             shape = cardShape,
@@ -1918,34 +1773,20 @@ internal fun SettingSwitch(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                text = title,
-                color = if (enabled) Ink else Ink.copy(alpha = 0.55f),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(subtitle, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            modifier = Modifier.testTag(tag),
-            colors = SwitchDefaults.colors(
-                uncheckedThumbColor = Muted,
-                uncheckedBorderColor = Muted,
-                uncheckedTrackColor = Cream,
-            ),
-        )
-    }
+    SwitchPreference(
+        title = title,
+        summary = subtitle,
+        checked = checked,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        modifier = Modifier.testTag(tag),
+        switchColors = MiuixSwitchDefaults.switchColors(
+            checkedThumbColor = OnOrange,
+            checkedTrackColor = Orange,
+            uncheckedThumbColor = Muted,
+            uncheckedTrackColor = Cream,
+        ),
+    )
 }
 
 /** Account avatar over its placeholder; the placeholder stays while loading, without an avatar, or when the image fails. */
