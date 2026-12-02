@@ -290,6 +290,12 @@ internal class LensScratch {
 }
 
 /**
+ * Liquid glass needs `RenderEffect`/`RuntimeShader` (API 33). Older devices fall back to the
+ * classic Miuix bar; miuix-blur's minSdk is overridden in the manifest for the same reason.
+ */
+internal fun supportsLiquidGlass(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+/**
  * What sits behind the glass. The page records itself into [layer] once per frame and the capsule re-draws that
  * same layer downsampled, blurred, and refracted, so no second composition of the page is needed.
  */

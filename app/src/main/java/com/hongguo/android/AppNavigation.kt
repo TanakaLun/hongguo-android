@@ -53,7 +53,7 @@ internal fun AppNavigation(
             )
         }
     }
-    val glass = backdrop != null || vertical && style == AppThemeStyle.IMMERSIVE && overVideo
+    val glass = supportsLiquidGlass() && (backdrop != null || vertical && style == AppThemeStyle.IMMERSIVE && overVideo)
 
     if (vertical) {
         if (glass) {

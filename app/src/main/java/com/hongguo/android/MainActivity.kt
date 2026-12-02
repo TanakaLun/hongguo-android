@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
                         AppTab.PLAYBACK_SETTINGS, AppTab.ACCOUNT_SETTINGS, AppTab.STORAGE_SETTINGS, AppTab.ABOUT, AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES,
                     )
                     // 液态玻璃: the bar floats as a liquid-glass capsule and the page runs underneath it.
-                    val floatingNav = showNav && state.navBarStyle == NavBarStyle.GLASS
+                    val floatingNav = showNav && state.navBarStyle == NavBarStyle.GLASS && supportsLiquidGlass()
                     val backdrop = rememberGlassBackdrop()
                     val wide = isWideLayout()
                     val glassRail = floatingNav && wide
