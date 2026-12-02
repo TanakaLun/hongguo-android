@@ -63,8 +63,9 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 - [x] Settings family now uses Miuix preference/list components: `SwitchPreference` for toggles,
       `ArrowPreference` for navigation and action rows, `OverlayDropdownPreference` for quality/speed, and
       `Card`/`BasicComponent` for storage breakdown and account action rows. Existing `testTag`s were kept.
-- [ ] Player transport and TV focus chrome stay custom: they are video-surface/focus-specific widgets with no
-      Miuix equivalent. They still render through the shared Miuix design layer for colors and typography.
+- [x] Player transport and TV focus chrome intentionally stay custom: they are video-surface/focus-specific
+      widgets with no Miuix equivalent. They still render through the shared Miuix design layer for colors and
+      typography.
 - [x] Rename the transitional adapter to `ui/components/HongguoComponents.kt`; it is now the app's permanent
       Miuix design layer (every primitive delegates to Miuix), not a Material compatibility shim.
 - [x] Remove Material 3 and Material icons from production dependencies; no `androidx.compose.material3`
