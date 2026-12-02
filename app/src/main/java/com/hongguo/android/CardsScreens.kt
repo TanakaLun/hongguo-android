@@ -1,5 +1,6 @@
 package com.hongguo.android
 
+import com.hongguo.android.ui.components.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -36,15 +37,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed as staggeredI
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -230,7 +222,6 @@ private fun CardsLoading(label: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CardsDiscover(state: HongguoUiState, model: HongguoViewModel) {
     var showFilters by rememberSaveable { mutableStateOf(false) }

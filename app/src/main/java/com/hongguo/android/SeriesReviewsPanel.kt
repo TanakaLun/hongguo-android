@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package com.hongguo.android
 
+import com.hongguo.android.ui.components.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,14 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -236,7 +229,6 @@ private class ReviewListState {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SeriesReviewsOverlay(
     seriesId: String,
@@ -267,8 +259,7 @@ internal fun SeriesReviewsOverlay(
             val sheetHeight = (LocalConfiguration.current.screenHeightDp * .86f).dp
             ModalBottomSheet(
                 onDismissRequest = onDismiss, containerColor = Canvas, contentColor = Ink,
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            ) {
+                            ) {
                 content(Modifier.fillMaxWidth().height(sheetHeight).navigationBarsPadding()
                     .padding(horizontal = 20.dp).testTag("detail_reviews_sheet"))
             }

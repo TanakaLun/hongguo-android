@@ -14,13 +14,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -30,15 +23,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.drawable.toDrawable
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.TextStyles
+import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toDrawable
 
 /** User-selectable interface styles. The key is what is persisted, so never rename an existing key. */
 enum class AppThemeStyle(val key: String, val label: String, val summary: String) {
@@ -303,56 +299,106 @@ internal fun HongguoTheme(style: AppThemeStyle = AppThemeStyle.WARM, dark: Boole
         LaunchedEffect(windowPalette, statusBarOverPicture) { (view.context as? ComponentActivity)?.applyThemeWindow(windowPalette, statusBarOverPicture) }
     }
     CompositionLocalProvider(LocalHongguoPalette provides palette) {
-        MaterialTheme(
-            colorScheme = palette.colorScheme(),
-            typography = Typography(
-                headlineSmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
-                titleLarge = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold),
-                titleMedium = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-                titleSmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
-                bodyLarge = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 24.sp),
-                bodyMedium = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 22.sp),
-                bodySmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 19.sp),
-                labelLarge = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-                labelMedium = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-                labelSmall = nativeStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 18.sp),
-            ),
-            shapes = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
-                medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp)),
-            content = content,
-        )
+        val colors = palette.miuixColors()
+        val controller = remember(palette, dark) {
+            ThemeController(
+                colorSchemeMode = if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+                lightColors = colors,
+                darkColors = colors,
+                isDark = dark,
+            )
+        }
+        MiuixTheme(controller = controller, textStyles = HongguoTextStyles, content = content)
     }
 }
 
-private fun HongguoPalette.colorScheme(): ColorScheme = if (isDark) darkColorScheme(
-    primary = accent, onPrimary = onAccent,
-    primaryContainer = softAccent, onPrimaryContainer = accentText,
-    secondary = accent, onSecondary = onAccent,
-    secondaryContainer = softAccent, onSecondaryContainer = accentText,
-    background = canvas, onBackground = ink,
-    surface = canvas, onSurface = ink, onSurfaceVariant = muted,
-    surfaceVariant = cream, outline = line, outlineVariant = line,
-    surfaceContainer = card, surfaceContainerLow = canvas,
-    surfaceContainerHigh = card, surfaceContainerHighest = cream,
-    surfaceTint = Color.Transparent,
-) else lightColorScheme(
-    primary = accent, onPrimary = onAccent,
-    primaryContainer = softAccent, onPrimaryContainer = accent,
-    secondary = accent, onSecondary = onAccent,
-    secondaryContainer = softAccent, onSecondaryContainer = accent,
-    background = canvas, onBackground = ink,
-    surface = canvas, onSurface = ink, onSurfaceVariant = muted,
-    surfaceVariant = cream, outline = line, outlineVariant = line,
-    surfaceContainer = card, surfaceContainerLow = canvas,
-    surfaceContainerHigh = card, surfaceContainerHighest = cream,
-    surfaceTint = Color.Transparent,
-)
+private fun HongguoPalette.miuixColors() = if (isDark) {
+    miuixDarkColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryVariant = accentText,
+        onPrimaryVariant = accentText,
+        primaryContainer = softAccent,
+        onPrimaryContainer = accentText,
+        secondary = cream,
+        onSecondary = ink,
+        secondaryVariant = card,
+        onSecondaryVariant = ink,
+        secondaryContainer = cream,
+        onSecondaryContainer = muted,
+        background = canvas,
+        onBackground = ink,
+        onBackgroundVariant = muted,
+        surface = canvas,
+        onSurface = ink,
+        surfaceVariant = cream,
+        onSurfaceSecondary = ink.copy(alpha = 0.82f),
+        onSurfaceVariantSummary = muted,
+        onSurfaceVariantActions = muted,
+        disabledOnSurface = muted.copy(alpha = 0.55f),
+        surfaceContainer = card,
+        onSurfaceContainer = ink,
+        onSurfaceContainerVariant = muted,
+        surfaceContainerHigh = card,
+        onSurfaceContainerHigh = muted,
+        surfaceContainerHighest = cream,
+        onSurfaceContainerHighest = ink,
+        outline = line,
+        dividerLine = line,
+        sliderKeyPointForeground = accent,
+    )
+} else {
+    miuixLightColorScheme(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryVariant = accentText,
+        onPrimaryVariant = accentText,
+        primaryContainer = softAccent,
+        onPrimaryContainer = accentText,
+        secondary = cream,
+        onSecondary = ink,
+        secondaryVariant = card,
+        onSecondaryVariant = ink,
+        secondaryContainer = cream,
+        onSecondaryContainer = muted,
+        background = canvas,
+        onBackground = ink,
+        onBackgroundVariant = muted,
+        surface = canvas,
+        onSurface = ink,
+        surfaceVariant = cream,
+        onSurfaceSecondary = ink.copy(alpha = 0.82f),
+        onSurfaceVariantSummary = muted,
+        onSurfaceVariantActions = muted,
+        disabledOnSurface = muted.copy(alpha = 0.55f),
+        surfaceContainer = card,
+        onSurfaceContainer = ink,
+        onSurfaceContainerVariant = muted,
+        surfaceContainerHigh = card,
+        onSurfaceContainerHigh = muted,
+        surfaceContainerHighest = cream,
+        onSurfaceContainerHighest = ink,
+        outline = line,
+        dividerLine = line,
+        sliderKeyPointForeground = accent,
+    )
+}
 
-private fun nativeStyle(fontFamily: FontFamily, fontSize: TextUnit, lineHeight: TextUnit,
-                        fontWeight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = fontFamily, fontSize = fontSize, lineHeight = lineHeight, fontWeight = fontWeight,
-    platformStyle = PlatformTextStyle(includeFontPadding = false),
-    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+private val HongguoTextStyles = TextStyles(
+    main = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp),
+    paragraph = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 1.45.em),
+    body1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp),
+    body2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp),
+    button = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+    footnote1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
+    footnote2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp),
+    headline1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, fontWeight = FontWeight.Bold),
+    headline2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 20.sp, fontWeight = FontWeight.Bold),
+    subtitle = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    title1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 22.sp, fontWeight = FontWeight.Bold),
+    title2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+    title3 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    title4 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, fontWeight = FontWeight.Medium),
 )
 
 /**

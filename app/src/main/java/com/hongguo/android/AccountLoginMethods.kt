@@ -1,5 +1,6 @@
 package com.hongguo.android
 
+import com.hongguo.android.ui.components.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,17 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -180,7 +170,7 @@ private fun ColumnScope.PhoneLoginForm(state: AccountState, model: AccountViewMo
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = mainlandPhoneDigits(it) },
-            label = { Text("手机号") },
+            label = "手机号",
             prefix = { Text("+86  ", color = Muted, fontWeight = FontWeight.SemiBold) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
@@ -239,7 +229,7 @@ private fun ColumnScope.PhoneLoginForm(state: AccountState, model: AccountViewMo
         OutlinedTextField(
             value = code,
             onValueChange = { value -> code = value.filter(Char::isDigit).take(8) },
-            label = { Text("短信验证码") },
+            label = "短信验证码",
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = fieldColors,

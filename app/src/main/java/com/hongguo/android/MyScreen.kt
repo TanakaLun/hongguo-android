@@ -1,5 +1,6 @@
 package com.hongguo.android
 
+import com.hongguo.android.ui.components.*
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -31,15 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -409,7 +402,7 @@ private fun PosterCaption(
 ) {
     BasicText(
         text, modifier,
-        style = LocalTextStyle.current.copy(color = color, fontWeight = weight, lineHeight = 1.18.em, letterSpacing = 0.sp),
+        style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.main.copy(color = color, fontWeight = weight, lineHeight = 1.18.em, letterSpacing = 0.sp),
         autoSize = TextAutoSize.StepBased(minSize, maxSize, 1.sp),
         maxLines = maxLines, overflow = TextOverflow.Ellipsis,
     )

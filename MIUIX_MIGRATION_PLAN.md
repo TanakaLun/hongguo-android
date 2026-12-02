@@ -1,0 +1,57 @@
+# Miuix UI Migration Plan
+
+## Objective and acceptance criteria
+
+- Replace every app-owned Compose Material 3 UI primitive with a Miuix component or a thin app adapter whose rendering is delegated to Miuix.
+- Keep Android platform interop only where it is essential (Media3 `PlayerView`, WebView login, window/system-bar integration, and TV focus handling).
+- Match `../miuix/example` for theme composition, Miuix component usage, `miuix-nav` route/back-stack behavior, and `HorizontalPager`-based tab pages.
+- Preserve account, discovery, library, playback, preferences, update, immersive, and TV behavior while migrating incrementally.
+- Require CI to run the debug Android build, JVM tests, and lint on each pull request.
+
+## Current UI assessment
+
+`MainActivity.kt` is a large UI composition root: it owns global theme selection, multiple ViewModels, responsive navigation placement, page transitions, insets, overlays, and a large `AppTab` dispatch. `HongguoViewModel` combines business state and tab routing. Phone UI is spread across several parallel screen families (`Warm`, `Immersive`, and `Cards`) and uses a hand-built navigation bar/rail. Screen files directly depend on Material 3 controls and colors; `RankScreen` uses Material tab rows but does not coordinate page content with a pager. Player and TV surfaces additionally contain platform/media-specific controls that must not be blindly converted.
+
+This structure makes a single-shot replacement risky. Introduce Miuix behind the existing screen/business seams first, then replace routing and screen families without changing data/repository contracts.
+
+## Target architecture
+
+```text
+MainActivity (Android window, lifecycle, ViewModels)
+  └─ HongguoMiuixApp (MiuixTheme + Miuix Scaffold + snackbar/popup hosts)
+       ├─ Main destinations: Miuix NavigationBar/Rail ↔ HorizontalPager
+       │    ├─ Home / Discover / Library / Mine
+       │    └─ Page state retained across tab switches
+       └─ Detail/search/rank/account/settings/player routes: miuix-nav NavDisplay
+            └─ Screen wiring → immutable screen state + event callbacks → Miuix UI
+
+Business/data modules: HongguoViewModel, AccountViewModel, repositories,
+playback, persistence, update installer — unchanged by visual migration.
+```
+
+Use a small `ui` package for Miuix theme tokens, reusable adapters for transitional signature differences, tab/navigation coordination, and route keys. Adapters may translate the existing screen call sites but must render Miuix `Text`, `Button`, `Surface`, `TextField`, `Switch`, `Slider`, `OverlayDialog`, `OverlayBottomSheet`, progress, tabs, and navigation components rather than reimplement their visuals.
+
+## Phased execution
+
+1. **Build and reference setup (this change):** include the sibling Miuix source build, align wrapper/plugin versions with `../miuix`, add a PR CI workflow, document the migration contract, replace the app theme foundation with `MiuixTheme` while retaining the existing palette, and establish Miuix component adapters.
+2. **Application shell:** replace the root Material scaffold with Miuix `Scaffold`; migrate classic navigation to Miuix `NavigationBar`/`NavigationRail`; put the four primary destinations on a saved `HorizontalPager`; preserve system-bar and wide-window behavior.
+3. **Navigation:** model detail and secondary screens as stable `NavKey` routes; render them through `miuix-nav` `NavDisplay`; preserve origin/back behavior and add route/back-stack tests.
+4. **Screen families:** merge duplicate Warm/Immersive/Cards implementations into state-driven Miuix screen content, retaining theme style as presentation configuration rather than duplicate business flows.
+5. **Component migration:** migrate search/forms, settings/preferences, filters/tabs, dialogs/sheets, cards/lists, progress/snackbars, then player and TV chrome. Keep native/media rendering and input-specific focus code behind explicit platform seams.
+6. **Quality gate and cleanup:** add Miuix UI tests for navigation, selection, dialogs, theme modes, and screen state; remove transitional Material adapters and Material 3 dependencies only after import/search checks show zero app-owned Compose Material 3 use; run CI and device smoke tests.
+
+## Verification and constraints
+
+- Every phase must compile with the repository Gradle wrapper and pass relevant unit/UI tests before moving on.
+- `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` is the local/CI compile gate.
+- Run `:app:connectedDebugAndroidTest` on an Android emulator for navigation, account, library, player and TV regressions when an emulator is available.
+- No API credentials, account records, signing keys, or local machine properties are copied into CI.
+- Keep the existing package, persisted preference keys, business repositories, and playback state semantics stable.
+
+## Progress
+
+- [x] Inspect current app UI, Miuix module/version, and `miuix/example` conventions.
+- [ ] Add source-based Miuix build integration, CI, and initial Miuix theme/component infrastructure.
+- [ ] Convert the app shell, route stack, and primary tabs to the Miuix example structure.
+- [ ] Migrate all phone/TV/player UI call sites to Miuix components and remove Material 3.
+- [ ] Complete CI/device regressions and update this checklist with evidence.

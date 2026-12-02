@@ -1,5 +1,6 @@
 package com.hongguo.tv
 
+import com.hongguo.android.ui.components.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,8 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -153,7 +152,7 @@ private fun Search(state: HongguoUiState, model: HongguoViewModel, entry: FocusR
         Title("搜索")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(value = state.query, onValueChange = model::updateQuery,
-                placeholder = { Text("输入剧名或关键词") }, singleLine = true,
+                placeholder = "输入剧名或关键词", singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { moveToResults = true; submit() }),
                 modifier = Modifier.weight(1f).focusRequester(entry).testTag("tv_search_query"))

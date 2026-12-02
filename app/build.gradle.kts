@@ -1,36 +1,34 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.hongguo.android"
-    compileSdk = 36
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
+    }
     defaultConfig {
         applicationId = "com.hongguo.android"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = providers.gradleProperty("appVersionCode").orElse("50").get().toInt()
         versionName = providers.gradleProperty("appVersionName").orElse("0.8.4").get()
         buildConfigField("String", "UPDATE_REPOSITORY", "\"OOIUa/hongguo-android\"")
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://github.com/OOIUa/hongguo-android/releases/latest/download/update.json\"")
         testInstrumentationRunner = "com.hongguo.android.HongguoTestRunner"
     }
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests { isReturnDefaultValues = true } }
 }
 
 dependencies {
@@ -50,6 +48,12 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5")
+    implementation("top.yukonga.miuix.kmp:miuix-nav:0.9.5")
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5")
+    implementation("top.yukonga.miuix.kmp:miuix-icons:0.9.5")
+    implementation("top.yukonga.miuix.kmp:miuix-glass:0.9.5")
+    implementation("top.yukonga.miuix.kmp:miuix-glass-icons:0.9.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")

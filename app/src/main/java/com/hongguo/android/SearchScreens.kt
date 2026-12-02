@@ -1,5 +1,6 @@
 package com.hongguo.android
 
+import com.hongguo.android.ui.components.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.activity.compose.BackHandler
@@ -23,17 +24,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,7 +121,7 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
 private fun SearchField(state: HongguoUiState, model: HongguoViewModel, submit: () -> Unit, modifier: Modifier) {
     OutlinedTextField(value = state.query, onValueChange = model::updateQuery,
         modifier = modifier.testTag("search_input"),
-        placeholder = { Text("搜索剧名或关键词", fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = "搜索剧名或关键词",
         textStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, color = Ink),
         trailingIcon = if (state.query.isNotEmpty()) {
             { IconButton(onClick = { model.updateQuery("") }, modifier = Modifier.testTag("search_clear")) {
