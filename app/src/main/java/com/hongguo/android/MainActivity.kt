@@ -12,41 +12,30 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarResult
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.EnterExitState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -58,14 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
 import com.hongguo.account.AccountSessionStatus
 import com.hongguo.account.AccountViewModel
 import com.hongguo.tv.TvMode
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 
 private val GlassRailWidth = 60.dp
 private val GlassRailMargin = 8.dp
-private val MainTabs = listOf(AppTab.HOME, AppTab.CATEGORY, AppTab.FAVORITES, AppTab.MINE)
+internal val MainTabs = listOf(AppTab.HOME, AppTab.CATEGORY, AppTab.FAVORITES, AppTab.MINE)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +82,6 @@ class MainActivity : ComponentActivity() {
                     LocalDetailPictureUnderBar provides { detailPictureUnderBar = it },
                     LocalAccountHeroUnderBar provides { accountHeroUnderBar = it },
                 ) {
-                val pageStates = rememberSaveableStateHolder()
                 val accountModel: AccountViewModel = viewModel()
                 val accountState by accountModel.state.collectAsStateWithLifecycle()
                 val updateModel: UpdateViewModel = viewModel()
@@ -171,127 +160,81 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(LocalNavClearance provides navClearance) {
                         // A detail page keeps drawing its last state while it slides out after 返回.
                         val lastDetail = remember { LastDetailState() }
-                        SideEffect { state.selectedCard?.let { lastDetail.key = "detail_${it.id}"; lastDetail.state = state } }
-                         val screenKey = state.selectedCard?.let { "detail_${it.id}" }
-                             ?: if (state.tab in MainTabs) "main" else "tab_${state.tab.name}"
+                        SideEffect {
+                            state.selectedCard?.let {
+                                lastDetail.id = it.id
+                                lastDetail.state = state
+                            }
+                        }
+                        // Project the ViewModel navigation state onto a miuix-nav back stack.
+                        val desiredRoutes = remember(state.selectedCard?.id, state.tab) {
+                            buildList {
+                                add(AppRoute.Main)
+                                if (state.tab !in MainTabs) add(AppRoute.Tab(state.tab))
+                                state.selectedCard?.let { add(AppRoute.Detail(it.id)) }
+                            }
+                        }
+                        val navBackStack = remember { navBackStackOf(AppRoute.Main) }
+                        LaunchedEffect(desiredRoutes) { navBackStack.reconcileWith(desiredRoutes) }
                         Column(Modifier.fillMaxSize()
                             .then(if (floatingNav && !glassOverVideo) Modifier.glassBackdropSource(backdrop).background(Canvas) else Modifier)
                             .padding(pagePadding).semantics { testTagsAsResourceId = true }) {
-                        AnimatedContent(targetState = screenKey, label = "page_transition", modifier = Modifier.fillMaxSize(),
-                            transitionSpec = { pageTransition(initialState, targetState) }) { key ->
-                            val pageActive = transition.targetState == EnterExitState.Visible
-                            CompositionLocalProvider(LocalPageActive provides pageActive) {
-                                pageStates.SaveableStateProvider(key) {
-                                    Box(Modifier.fillMaxSize()) {
-                                        if (key == "main") {
-                                            val pagerState = rememberPagerState(initialPage = mainTabIndex(state.tab), pageCount = { MainTabs.size })
-                                            LaunchedEffect(state.tab) { pagerState.animateScrollToPage(mainTabIndex(state.tab)) }
-                                            LaunchedEffect(pagerState) {
-                                                snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collect { page ->
-                                                    val tab = MainTabs[page.coerceIn(MainTabs.indices)]
-                                                    if (model.state.value.tab != tab) model.selectTab(tab)
-                                                }
-                                            }
-                                            HorizontalPager(
-                                                state = pagerState,
-                                                modifier = Modifier.fillMaxSize(),
-                                                beyondViewportPageCount = 1,
-                                            ) { page ->
-                                                val tab = MainTabs[page]
-                                                pageStates.SaveableStateProvider("main_${tab.name}") {
-                                                    val immersiveHome = layout == AppThemeStyle.IMMERSIVE && tab == AppTab.HOME
-                                                    Column(
-                                                        Modifier.fillMaxSize().background(Canvas)
-                                                            .padding(start = if (immersiveHome) 0.dp else railClearance,
-                                                                top = if (immersiveHome) 0.dp else topInset),
-                                                    ) {
-                                                        MainTabContent(
-                                                            tab = tab,
-                                                            state = state,
-                                                            model = model,
-                                                            accountModel = accountModel,
-                                                            accountState = accountState,
-                                                            signedIn = signedIn,
-                                                            updateState = updateState,
-                                                            updateModel = updateModel,
-                                                            layout = layout,
-                                                            railClearance = railClearance,
-                                                            reportPreviewSurface = if (floatingNav) reportPreviewSurface else null,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            val drawsUnderBar = drawsUnderStatusBar(key, layout)
-                                            Column(
-                                                Modifier.fillMaxSize().background(Canvas)
-                                                    .padding(start = railClearance, top = if (drawsUnderBar) 0.dp else topInset),
-                                            ) {
-                                                val detailState = when {
-                                                    !key.startsWith("detail_") -> null
-                                                    state.selectedCard?.let { "detail_${it.id}" } == key -> state
-                                                    lastDetail.key == key -> lastDetail.state
-                                                    else -> null
-                                                }
-                                                if (detailState != null) {
-                                                    when (layout) {
-                                                        AppThemeStyle.IMMERSIVE -> ImmersiveDetail(detailState, model, accountModel)
-                                                        AppThemeStyle.CARDS -> CardsDetail(detailState, model, accountModel)
-                                                        AppThemeStyle.WARM -> DetailScreen(detailState, model, accountModel)
-                                                    }
-                                                } else if (key.startsWith("detail_")) {
-                                                    Unit
-                                                } else {
-                                                    val keyTab = AppTab.valueOf(key.removePrefix("tab_"))
-                                                    val tabState = if (state.tab == keyTab) state else state.copy(tab = keyTab)
-                                                    when (keyTab) {
-                                                        AppTab.HOME, AppTab.CATEGORY, AppTab.FAVORITES, AppTab.MINE -> Unit
-                                                        AppTab.RANK -> RankScreen(state, model)
-                                                        AppTab.SEARCH -> SearchScreen(state, model,
-                                                            trending = if (layout == AppThemeStyle.CARDS) state.home.items.take(10) else emptyList())
-                                                        AppTab.HISTORY -> when (layout) {
-                                                            AppThemeStyle.IMMERSIVE -> ImmersiveLibrary(tabState, model, accountModel)
-                                                            AppThemeStyle.CARDS -> CardsLibrary(tabState, model, accountModel)
-                                                            AppThemeStyle.WARM -> LibraryScreen(tabState, model, accountModel)
-                                                        }
-                                                        AppTab.ACCOUNT -> AccountScreen(accountModel, onBack = model::closeAccount,
-                                                            accountPageVisit = state.accountPageVisit,
-                                                            onOpenHistory = model::openPlayHistory,
-                                                            onOpenLibrary = model::openLibrary,
-                                                            onAccountSettings = { model.selectTab(AppTab.ACCOUNT_SETTINGS) },
-                                                            latestHistory = state.history.firstOrNull(),
-                                                            historyCount = state.history.size)
-                                                        AppTab.SETTINGS -> SystemSettingsScreen(tabState,
-                                                            accountState = accountState,
-                                                            onAppearance = { model.selectTab(AppTab.THEME_STYLE) },
-                                                            onPlayback = { model.selectTab(AppTab.PLAYBACK_SETTINGS) },
-                                                            onAccount = { model.selectTab(AppTab.ACCOUNT_SETTINGS) },
-                                                            onStorage = { model.selectTab(AppTab.STORAGE_SETTINGS) },
-                                                            onBack = model::closeSettings)
-                                                        AppTab.THEME_STYLE -> ThemeStyleScreen(tabState, model, model::closeThemeStyle)
-                                                        AppTab.PLAYBACK_SETTINGS -> PlaybackSettingsScreen(tabState, model, model::closePlaybackSettings)
-                                                        AppTab.ACCOUNT_SETTINGS -> AccountSettingsScreen(accountModel,
-                                                            historyCount = state.history.size,
-                                                            onOpenHistory = model::openPlayHistory,
-                                                            onOpenAccount = { model.selectTab(AppTab.ACCOUNT) },
-                                                            onBack = model::closeAccountSettings)
-                                                        AppTab.STORAGE_SETTINGS -> StorageSettingsScreen(updateState, updateModel, model::closeStorageSettings)
-                                                        AppTab.ABOUT -> AboutSoftwareScreen(updateState, updateModel, model::closeAbout)
-                                                        AppTab.PLAY_HISTORY -> PlayHistoryScreen(tabState, model)
-                                                        AppTab.LOCAL_FAVORITES -> LocalFavoritesScreen(tabState, model)
-                                                    }
-                                                }
-                                            }
+                            NavDisplay(
+                                backStack = navBackStack,
+                                modifier = Modifier.fillMaxSize(),
+                                onBack = {
+                                    when {
+                                        state.playerOpen -> model.closePlayer()
+                                        state.selectedCard != null -> {
+                                            navBackStack.removeLastOrNull()
+                                            model.closeDetail()
                                         }
-                                        if (!pageActive) Box(Modifier.matchParentSize().pointerInput(Unit) {
-                                            awaitPointerEventScope {
-                                                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                            }
-                                        })
+                                        state.tab != AppTab.HOME -> {
+                                            navBackStack.removeLastOrNull()
+                                            closeSecondaryTab(state.tab, model)
+                                        }
+                                        else -> Unit
+                                    }
+                                },
+                            ) {
+                                entry<AppRoute.Main> {
+                                    EntryActive {
+                                        MainPagerPage(
+                                            state = state, model = model, accountModel = accountModel,
+                                            accountState = accountState, signedIn = signedIn,
+                                            updateState = updateState, updateModel = updateModel,
+                                            layout = layout, topInset = topInset, railClearance = railClearance,
+                                            floatingNav = floatingNav, reportPreviewSurface = reportPreviewSurface,
+                                        )
+                                    }
+                                }
+                                entry<AppRoute.Tab> { route ->
+                                    EntryActive {
+                                        SecondaryTabPage(
+                                            tab = route.tab, state = state, model = model,
+                                            accountModel = accountModel, accountState = accountState,
+                                            updateState = updateState, updateModel = updateModel,
+                                            layout = layout, topInset = topInset, railClearance = railClearance,
+                                        )
+                                    }
+                                }
+                                entry<AppRoute.Detail> { route ->
+                                    EntryActive {
+                                        val detailState = when {
+                                            state.selectedCard?.id == route.cardId -> state
+                                            lastDetail.id == route.cardId -> lastDetail.state
+                                            else -> null
+                                        }
+                                        if (detailState != null) {
+                                            DetailPage(
+                                                detailState = detailState, model = model,
+                                                accountModel = accountModel, layout = layout,
+                                                railClearance = railClearance,
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
                         }
                         }
                         if (floatingNav) HongguoTheme(layout, dark = dark || feedDark, applyToWindow = false) {
@@ -362,10 +305,28 @@ private fun ComponentActivity.storedThemePalette(): HongguoPalette {
     return style.palette(resolveDark(mode, style, systemDark) || style == AppThemeStyle.IMMERSIVE)
 }
 
-private fun mainTabIndex(tab: AppTab): Int = MainTabs.indexOf(tab).coerceAtLeast(0)
+internal fun mainTabIndex(tab: AppTab): Int = MainTabs.indexOf(tab).coerceAtLeast(0)
+
+/** Mirrors the back stack pop onto the ViewModel's own origin-aware close action. */
+private fun closeSecondaryTab(tab: AppTab, model: HongguoViewModel) {
+    when (tab) {
+        AppTab.SEARCH -> model.closeSearch()
+        AppTab.RANK -> model.closeRank()
+        AppTab.ACCOUNT -> model.closeAccount()
+        AppTab.SETTINGS -> model.closeSettings()
+        AppTab.THEME_STYLE -> model.closeThemeStyle()
+        AppTab.PLAYBACK_SETTINGS -> model.closePlaybackSettings()
+        AppTab.ACCOUNT_SETTINGS -> model.closeAccountSettings()
+        AppTab.STORAGE_SETTINGS -> model.closeStorageSettings()
+        AppTab.ABOUT -> model.closeAbout()
+        AppTab.HISTORY, AppTab.FAVORITES -> model.closeLibrary()
+        AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES -> model.closeMyLibrary()
+        else -> model.selectTab(AppTab.HOME)
+    }
+}
 
 @Composable
-private fun MainTabContent(
+internal fun MainTabContent(
     tab: AppTab,
     state: HongguoUiState,
     model: HongguoViewModel,
@@ -437,41 +398,11 @@ private fun BrandHeader() {
     }
 }
 
-/** Pages opened on top (detail, 搜索, 账号, 设置, 主题样式) slide in from the right and back out; switching tabs cross-fades. */
-private fun AnimatedContentTransitionScope<String>.pageTransition(from: String, to: String): ContentTransform {
-    fun depth(key: String) = when {
-        key.startsWith("detail_") -> 3
-        key == "tab_${AppTab.THEME_STYLE.name}" || key == "tab_${AppTab.PLAYBACK_SETTINGS.name}" ||
-            key == "tab_${AppTab.ACCOUNT_SETTINGS.name}" || key == "tab_${AppTab.STORAGE_SETTINGS.name}" ||
-            key == "tab_${AppTab.ACCOUNT.name}" -> 2
-        key == "tab_${AppTab.SEARCH.name}" || key == "tab_${AppTab.RANK.name}" ||
-            key == "tab_${AppTab.SETTINGS.name}" || key == "tab_${AppTab.ABOUT.name}" ||
-            key == "tab_${AppTab.PLAY_HISTORY.name}" || key == "tab_${AppTab.LOCAL_FAVORITES.name}" -> 1
-        else -> 0
-    }
-    val forward = depth(to) > depth(from)
-    val back = depth(to) < depth(from)
-    val slide = tween<IntOffset>(280, easing = FastOutSlowInEasing)
-    return when {
-        forward -> (slideInHorizontally(slide) { it / 3 } + fadeIn(tween(220)))
-            .togetherWith(fadeOut(tween(160)))
-        back -> fadeIn(tween(200))
-            .togetherWith(slideOutHorizontally(slide) { it / 3 } + fadeOut(tween(200)))
-            .apply { targetContentZIndex = -1f }
-        else -> fadeIn(tween(180, delayMillis = 60)).togetherWith(fadeOut(tween(120)))
-    }
-}
-
-/** Pages whose own picture or hero fills the area behind the status bar (they pad their top controls themselves). */
-private fun drawsUnderStatusBar(key: String, layout: AppThemeStyle): Boolean =
-    key.startsWith("detail_") || key == "tab_${AppTab.ACCOUNT.name}" ||
-        (layout == AppThemeStyle.IMMERSIVE && key == "tab_${AppTab.HOME.name}")
-
 /** False while a page is animating out, so its back handlers and taps stand down. */
 internal val LocalPageActive = compositionLocalOf { true }
 
 /** The detail page last shown, so it can keep drawing its drama while it slides out. Not observable state. */
-private class LastDetailState {
-    var key: String? = null
+internal class LastDetailState {
+    var id: String? = null
     var state: HongguoUiState? = null
 }
