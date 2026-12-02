@@ -64,8 +64,8 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 
 - GitHub Actions checks the app out at `app/` and `compose-miuix-ui/miuix` at `miuix/`, so
   `includeBuild("../miuix")` resolves in the workspace.
-- The app pins AGP `9.5.3` to match the Miuix source build; mixing AGP versions in one composite build is
-  rejected by Gradle.
+- The app pins AGP `9.5.2` to match the pinned Miuix commit; mixing AGP versions in one composite build is
+  rejected by Gradle. Bump both together.
 - `miuix-blur` declares `minSdk 33`; the manifest overrides it with `tools:overrideLibrary` and liquid-glass
   surfaces are only composed when `supportsLiquidGlass()` is true, falling back to the classic bar on older devices.
 - Material 3 is no longer a production dependency; only instrumentation tests still reference it until they are
