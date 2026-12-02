@@ -69,10 +69,16 @@ internal fun MainPagerPage(
     val pagerState = rememberPagerState(initialPage = mainTabIndex(state.tab), pageCount = { MainTabs.size })
     // Secondary destinations are pushed on top of Main; they must not scroll the covered pager.
     LaunchedEffect(state.tab) {
-        if (state.tab in MainTabs) pagerState.animateScrollToPage(mainTabIndex(state.tab))
+        if (state.tab in MainTabs) {
+            val index = mainTabIndex(state.tab)
+            if (pagerState.currentPage != index) pagerState.scrollToPage(index)
+        }
     }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collect { page ->
+            // Ignore the initial emission while a secondary destination owns the screen, and never
+            // fight a programmatic jump: only user page changes update the selected tab.
+            if (model.state.value.tab !in MainTabs) return@collect
             val tab = MainTabs[page.coerceIn(MainTabs.indices)]
             if (model.state.value.tab != tab) model.selectTab(tab)
         }
