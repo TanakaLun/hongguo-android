@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
@@ -56,9 +55,7 @@ class ThemeSettingsFlowTest {
             compose.onNodeWithTag("theme_option_warm").assertIsNotSelected()
 
             compose.onNodeWithTag("theme_option_cards").performClick()
-            // 外观模式 is a Miuix TabRow: the tab is addressed by its label.
-            compose.onNodeWithTag("theme_mode").performScrollTo()
-            compose.onNodeWithText(ThemeMode.DARK.label).performClick()
+            compose.onNodeWithTag("theme_mode_dark").performScrollTo().performClick()
             compose.runOnIdle {
                 assertEquals(AppThemeStyle.CARDS, model.state.value.themeStyle)
                 assertEquals(ThemeMode.DARK, model.state.value.themeMode)

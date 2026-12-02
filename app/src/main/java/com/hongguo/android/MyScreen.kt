@@ -37,10 +37,10 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -739,7 +739,8 @@ private fun SettingsHubRow(
  * 外观设置: 主题样式、外观模式、底栏样式与界面模式.
  *
  * Grouped like the Miuix example: a [SmallTitle] per section, one [Card] per section, and Miuix preference
- * controls inside (`TabRow` for the three-state appearance mode, `OverlayDropdownPreference` for the rest).
+ * controls inside (`RadioButtonPreference` for the three-state appearance mode, `WindowDropdownPreference`
+ * for the remaining options). Window-level dropdowns need no screenshot backdrop and no popup host.
  */
 @Composable
 internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -> Unit) {
@@ -773,20 +774,24 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
         }
         SmallTitle("外观模式")
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
                 val current = state.themeMode.orDefaultFor(state.themeStyle)
-                TabRow(
-                    tabs = ThemeMode.entries.map { it.label },
-                    selectedTabIndex = ThemeMode.entries.indexOf(current).coerceAtLeast(0),
-                    onTabSelected = { model.setThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.fillMaxWidth().testTag("theme_mode"),
-                )
-                Text(
-                    text = "三套主题均有浅色与深色；沉浸暗场的刷剧画面始终保持深色。",
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 19.sp,
-                )
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    if (index > 0) {
+                        HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                    RadioButtonPreference(
+                        title = mode.label,
+                        summary = when (mode) {
+                            ThemeMode.SYSTEM -> "跟随系统深浅色自动切换"
+                            ThemeMode.LIGHT -> "始终使用浅色外观"
+                            ThemeMode.DARK -> "始终使用深色外观，沉浸暗场的刷剧画面始终保持深色"
+                        },
+                        selected = current == mode,
+                        onClick = { model.setThemeMode(mode) },
+                        modifier = Modifier.testTag("theme_mode_${mode.key}"),
+                    )
+                }
             }
         }
         SmallTitle("导航栏")
@@ -838,7 +843,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
         SmallTitle("默认画质与倍速")
         Card(Modifier.fillMaxWidth()) {
             Column {
-                OverlayDropdownPreference(
+                WindowDropdownPreference(
                     items = PlaybackQualities.map { playbackQualityLabel(it) },
                     selectedIndex = PlaybackQualities.indexOf(state.playbackQuality).coerceAtLeast(0),
                     title = "默认播放清晰度",
@@ -847,7 +852,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     onSelectedIndexChange = { model.setDefaultPlaybackQuality(PlaybackQualities[it]) },
                 )
                 HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
-                OverlayDropdownPreference(
+                WindowDropdownPreference(
                     items = PlaybackSpeeds.map { playbackSpeedLabel(it) },
                     selectedIndex = PlaybackSpeeds.indexOf(state.playbackSpeed).coerceAtLeast(0),
                     title = "默认播放倍速",
@@ -1470,7 +1475,7 @@ private fun PreviewNav(p: HongguoPalette) {
 private fun DisplayModeSetting() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(TvMode.read(context)) }
-    OverlayDropdownPreference(
+    WindowDropdownPreference(
         items = DisplayMode.entries.map { it.label },
         selectedIndex = DisplayMode.entries.indexOf(mode).coerceAtLeast(0),
         title = "界面模式",
@@ -1489,7 +1494,7 @@ private fun DisplayModeSetting() {
 /** 底栏样式: applied immediately so the bar below changes while the user watches. */
 @Composable
 private fun NavBarStyleSetting(selected: NavBarStyle, onSelect: (NavBarStyle) -> Unit) {
-    OverlayDropdownPreference(
+    WindowDropdownPreference(
         items = NavBarStyle.entries.map { it.label },
         selectedIndex = NavBarStyle.entries.indexOf(selected).coerceAtLeast(0),
         title = "底栏样式",

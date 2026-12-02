@@ -62,9 +62,10 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
       Warm/Immersive/Cards presentation, so business flows are shared while each style keeps its own layout.
 - [x] Settings family is fully on Miuix preference/list components, laid out like `example/`:
       `SmallTitle` section headers, one `Card` per group, `SwitchPreference` for toggles, `ArrowPreference`
-      for navigation/action rows, `BasicComponent` for read-only rows, `OverlayDropdownPreference` for
-      quality/speed/nav-bar/display-mode options and `TabRow` for the three-state appearance mode.
-      Existing `testTag`s were kept (the appearance-mode instrumentation test now selects the tab by label).
+      for navigation/action rows, `BasicComponent` for read-only rows, `RadioButtonPreference` for the
+      three-state appearance mode and `WindowDropdownPreference` for quality/speed/nav-bar/display-mode options.
+      The window-level dropdown avoids the Scaffold popup host, which crashed when expanded; every existing
+      `testTag` was kept.
 - [x] Player transport and TV focus chrome intentionally stay custom: they are video-surface/focus-specific
       widgets with no Miuix equivalent. They still render through the shared Miuix design layer for colors and
       typography.
