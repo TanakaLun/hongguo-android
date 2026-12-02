@@ -60,9 +60,11 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
       `NavDisplay`; the ViewModel stays the source of truth and the route stack is reconciled from state.
 - [x] Make the screen families state-driven: one dispatch (`MainTabContent`/`SecondaryTabPage`) selects the
       Warm/Immersive/Cards presentation, so business flows are shared while each style keeps its own layout.
-- [x] Settings family now uses Miuix preference/list components: `SwitchPreference` for toggles,
-      `ArrowPreference` for navigation and action rows, `OverlayDropdownPreference` for quality/speed, and
-      `Card`/`BasicComponent` for storage breakdown and account action rows. Existing `testTag`s were kept.
+- [x] Settings family is fully on Miuix preference/list components, laid out like `example/`:
+      `SmallTitle` section headers, one `Card` per group, `SwitchPreference` for toggles, `ArrowPreference`
+      for navigation/action rows, `BasicComponent` for read-only rows, `OverlayDropdownPreference` for
+      quality/speed/nav-bar/display-mode options and `TabRow` for the three-state appearance mode.
+      Existing `testTag`s were kept (the appearance-mode instrumentation test now selects the tab by label).
 - [x] Player transport and TV focus chrome intentionally stay custom: they are video-surface/focus-specific
       widgets with no Miuix equivalent. They still render through the shared Miuix design layer for colors and
       typography.
