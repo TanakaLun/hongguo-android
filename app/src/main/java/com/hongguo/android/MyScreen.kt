@@ -37,7 +37,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SwitchDefaults as MiuixSwitchDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
@@ -1507,6 +1506,7 @@ private fun NavBarStyleSetting(selected: NavBarStyle, onSelect: (NavBarStyle) ->
     )
 }
 
+/** A settings toggle using Miuix defaults, so the switch matches the Miuix theme in every style. */
 @Composable
 internal fun SettingSwitch(
     title: String,
@@ -1523,12 +1523,6 @@ internal fun SettingSwitch(
         onCheckedChange = onChange,
         enabled = enabled,
         modifier = Modifier.testTag(tag),
-        switchColors = MiuixSwitchDefaults.switchColors(
-            checkedThumbColor = OnOrange,
-            checkedTrackColor = Orange,
-            uncheckedThumbColor = Muted,
-            uncheckedTrackColor = Cream,
-        ),
     )
 }
 
