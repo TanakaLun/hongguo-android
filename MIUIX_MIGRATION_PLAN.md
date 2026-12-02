@@ -63,9 +63,14 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 - [x] Settings family is fully on Miuix preference/list components, laid out like `example/`:
       `SmallTitle` section headers, one `Card` per group, `SwitchPreference` for toggles, `ArrowPreference`
       for navigation/action rows, `BasicComponent` for read-only rows, `RadioButtonPreference` for the
-      three-state appearance mode and `WindowDropdownPreference` for quality/speed/nav-bar/display-mode options.
-      The window-level dropdown avoids the Scaffold popup host, which crashed when expanded; every existing
-      `testTag` was kept.
+      three-state appearance mode and `OverlayDropdownPreference` for quality/speed/nav-bar/display-mode options.
+      Every existing `testTag` was kept.
+- [x] Fix the dropdown crash: `ListPopupLayout` installs a `NavigationBackHandler`, and `MiuixPopupHost` /
+      Compose `Dialog` windows resolve `LocalNavigationEventDispatcherOwner` from a `ViewTreeHostDefaultKey`
+      tag. `androidx.activity 1.10.1` does not implement `NavigationEventDispatcherOwner`, so the tag was
+      never installed and every popup threw `No NavigationEventDispatcher was provided`. Bumping
+      `activity-compose` to `1.13.0` gives both `ComponentActivity` and `ComponentDialog` a dispatcher owner
+      (which also enables `miuix-nav` entry-scoped predictive back).
 - [x] Player transport and TV focus chrome intentionally stay custom: they are video-surface/focus-specific
       widgets with no Miuix equivalent. They still render through the shared Miuix design layer for colors and
       typography.

@@ -39,7 +39,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -738,8 +738,8 @@ private fun SettingsHubRow(
  * 外观设置: 主题样式、外观模式、底栏样式与界面模式.
  *
  * Grouped like the Miuix example: a [SmallTitle] per section, one [Card] per section, and Miuix preference
- * controls inside (`RadioButtonPreference` for the three-state appearance mode, `WindowDropdownPreference`
- * for the remaining options). Window-level dropdowns need no screenshot backdrop and no popup host.
+ * controls inside (`RadioButtonPreference` for the three-state appearance mode, `OverlayDropdownPreference`
+ * for the remaining options).
  */
 @Composable
 internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, onBack: () -> Unit) {
@@ -842,7 +842,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
         SmallTitle("默认画质与倍速")
         Card(Modifier.fillMaxWidth()) {
             Column {
-                WindowDropdownPreference(
+                OverlayDropdownPreference(
                     items = PlaybackQualities.map { playbackQualityLabel(it) },
                     selectedIndex = PlaybackQualities.indexOf(state.playbackQuality).coerceAtLeast(0),
                     title = "默认播放清晰度",
@@ -851,7 +851,7 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                     onSelectedIndexChange = { model.setDefaultPlaybackQuality(PlaybackQualities[it]) },
                 )
                 HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
-                WindowDropdownPreference(
+                OverlayDropdownPreference(
                     items = PlaybackSpeeds.map { playbackSpeedLabel(it) },
                     selectedIndex = PlaybackSpeeds.indexOf(state.playbackSpeed).coerceAtLeast(0),
                     title = "默认播放倍速",
@@ -1474,7 +1474,7 @@ private fun PreviewNav(p: HongguoPalette) {
 private fun DisplayModeSetting() {
     val context = LocalContext.current
     var mode by remember { mutableStateOf(TvMode.read(context)) }
-    WindowDropdownPreference(
+    OverlayDropdownPreference(
         items = DisplayMode.entries.map { it.label },
         selectedIndex = DisplayMode.entries.indexOf(mode).coerceAtLeast(0),
         title = "界面模式",
@@ -1493,7 +1493,7 @@ private fun DisplayModeSetting() {
 /** 底栏样式: applied immediately so the bar below changes while the user watches. */
 @Composable
 private fun NavBarStyleSetting(selected: NavBarStyle, onSelect: (NavBarStyle) -> Unit) {
-    WindowDropdownPreference(
+    OverlayDropdownPreference(
         items = NavBarStyle.entries.map { it.label },
         selectedIndex = NavBarStyle.entries.indexOf(selected).coerceAtLeast(0),
         title = "底栏样式",
