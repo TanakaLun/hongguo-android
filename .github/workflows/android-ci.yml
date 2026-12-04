@@ -28,7 +28,7 @@ jobs:
         with:
           repository: compose-miuix-ui/miuix
           # Pinned so the composite build does not drift with Miuix main (module names change between commits).
-          ref: 583e87235aceafb0033717d3154acdacb7151008
+          ref: d15a2e270566cab3c5348e2439f9404f3a00681a
           path: miuix
 
       - name: Set up JDK 21
