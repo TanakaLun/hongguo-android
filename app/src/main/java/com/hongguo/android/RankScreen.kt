@@ -1,7 +1,6 @@
 package com.hongguo.android
 
 import com.hongguo.android.ui.components.*
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -56,7 +55,6 @@ internal fun RankEntryButton(model: HongguoViewModel, tag: String) {
 /** The four drama boards and the separate actor ranking. */
 @Composable
 internal fun RankScreen(state: HongguoUiState, model: HongguoViewModel) {
-    BackHandler(enabled = LocalPageActive.current, onBack = model::closeRank)
     val listState = key(state.actorRankSelected, state.rankBoard, state.actorRankBoard) { rememberLazyListState() }
     if (isWideLayout()) {
         // 横屏：标题与榜单类型在左，榜单条目在右。

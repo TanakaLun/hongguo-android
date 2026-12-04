@@ -3,7 +3,6 @@ package com.hongguo.android
 import com.hongguo.android.ui.components.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +49,6 @@ internal fun SearchScreen(state: HongguoUiState, model: HongguoViewModel, trendi
     val focus = LocalFocusManager.current
     val submit = { keyboard?.hide(); focus.clearFocus(); model.search() }
     val close = { keyboard?.hide(); focus.clearFocus(); model.closeSearch() }
-    BackHandler(enabled = LocalPageActive.current, onBack = close)
     val open: (DramaCard) -> Unit = { keyboard?.hide(); focus.clearFocus(); model.openDrama(it) }
     val list = rememberLazyListState()
     LoadAheadEffect(FeedState(items = state.results, loading = state.searching, loadingMore = state.loadingMore,

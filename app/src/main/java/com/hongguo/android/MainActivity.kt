@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.painterResource
@@ -87,24 +86,6 @@ class MainActivity : ComponentActivity() {
                 val updateModel: UpdateViewModel = viewModel()
                 val updateState by updateModel.state.collectAsStateWithLifecycle()
                 val signedIn = accountState.sessionStatus == AccountSessionStatus.LOGGED_IN
-                BackHandler(enabled = state.playerOpen || state.selectedCard != null || state.tab != AppTab.HOME) {
-                    when {
-                        state.playerOpen -> model.closePlayer()
-                        state.selectedCard != null -> model.closeDetail()
-                        state.tab == AppTab.SEARCH -> model.closeSearch()
-                        state.tab == AppTab.RANK -> model.closeRank()
-                        state.tab == AppTab.ACCOUNT -> model.closeAccount()
-                        state.tab == AppTab.SETTINGS -> model.closeSettings()
-                        state.tab == AppTab.THEME_STYLE -> model.closeThemeStyle()
-                        state.tab == AppTab.PLAYBACK_SETTINGS -> model.closePlaybackSettings()
-                        state.tab == AppTab.ACCOUNT_SETTINGS -> model.closeAccountSettings()
-                        state.tab == AppTab.STORAGE_SETTINGS -> model.closeStorageSettings()
-                        state.tab == AppTab.ABOUT -> model.closeAbout()
-                        state.tab in setOf(AppTab.HISTORY, AppTab.FAVORITES) -> model.closeLibrary()
-                        state.tab in setOf(AppTab.PLAY_HISTORY, AppTab.LOCAL_FAVORITES) -> model.closeMyLibrary()
-                        else -> model.selectTab(AppTab.HOME)
-                    }
-                }
                 // The player rises over the detail page and fades away when closed.
                 AnimatedContent(targetState = state.playerOpen && state.detail != null, label = "player_transition",
                     transitionSpec = {
