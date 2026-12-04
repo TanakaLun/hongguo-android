@@ -78,6 +78,18 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
       Miuix design layer (every primitive delegates to Miuix), not a Material compatibility shim.
 - [x] Remove Material 3 and Material icons from production dependencies; no `androidx.compose.material3`
       import remains in `app/src/main/java`.
+- [x] Synced to Miuix `d15a2e27` (88 upstream commits): AGP `9.5.3`, Kotlin `2.5.0`, Compose MP `1.13.0`,
+      Gradle `9.9.3`. `miuix-icons`/`miuix-glass-icons` were replaced upstream by `miuix-icons-symbol`; the app
+      does not import either directly, so only the pins changed.
+- [x] Settings typography follows the Miuix type ramp: preference row titles use `headline1` (17sp) instead of
+      a 24sp bold override, section headers use `subtitle` (14sp bold), and page headers use the real
+      `TopAppBar` collapsed band (`title3`, 20sp Medium) instead of a hand-rolled 22sp headline.
+- [x] 外观设置 mirrors `example/ThemeSettingsPage`: the three style previews sit directly on the page with a
+      3dp selected ring and a `body2` label, followed by grouped `Card` sections.
+- [x] Settings subpages are real stack children (`AppRoute.Settings` + `AppRoute.SettingsChild`) pushed on top
+      of their origin page, so predictive back pops onto that page instead of swapping routes underneath.
+- [x] The floating liquid-glass navigation bar is inset 16dp from the sides and capped at 460dp, so it no
+      longer touches the screen edges on phones.
 - [x] CI gate is green: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` on GitHub Actions.
 - [ ] Device acceptance (user): navigation gestures/back, pager state, liquid glass fallback below Android 13.
 
@@ -85,8 +97,8 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 
 - GitHub Actions checks the app out at `app/` and `compose-miuix-ui/miuix` at `miuix/`, so
   `includeBuild("../miuix")` resolves in the workspace.
-- The app pins AGP `9.5.2` to match the pinned Miuix commit; mixing AGP versions in one composite build is
-  rejected by Gradle. Bump both together.
+- The app pins AGP `9.5.3` and Kotlin `2.5.0` to match the pinned Miuix commit `d15a2e27`; mixing AGP or
+  Kotlin versions in one composite build is rejected by Gradle. Bump both together.
 - `miuix-blur` declares `minSdk 33`; the manifest overrides it with `tools:overrideLibrary` and liquid-glass
   surfaces are only composed when `supportsLiquidGlass()` is true, falling back to the classic bar on older devices.
 - Material 3 is no longer a production dependency; only instrumentation tests still reference it until they are

@@ -166,11 +166,27 @@ class MainActivity : ComponentActivity() {
                                 lastDetail.state = state
                             }
                         }
-                        // Project the ViewModel navigation state onto a miuix-nav back stack.
-                        val desiredRoutes = remember(state.selectedCard?.id, state.tab) {
+                        // Project the ViewModel navigation state onto a miuix-nav back stack. Settings
+                        // subpages are pushed on top of their real parent (the hub, or the page that
+                        // opened them), so a predictive-back pop reveals that parent instead of
+                        // replacing the top route with a different page.
+                        val settingsParent = if (state.tab in SettingsSubPages) model.navParentOf(state.tab) else null
+                        val desiredRoutes = remember(state.selectedCard?.id, state.tab, settingsParent) {
                             buildList {
                                 add(AppRoute.Main)
-                                if (state.tab !in MainTabs) add(AppRoute.Tab(state.tab))
+                                when {
+                                    state.tab == AppTab.SETTINGS -> add(AppRoute.Settings)
+                                    state.tab in SettingsSubPages -> {
+                                        when (settingsParent) {
+                                            AppTab.SETTINGS -> add(AppRoute.Settings)
+                                            null, state.tab -> Unit
+                                            in MainTabs -> Unit
+                                            else -> add(AppRoute.Tab(settingsParent))
+                                        }
+                                        add(AppRoute.SettingsChild(state.tab))
+                                    }
+                                    state.tab !in MainTabs -> add(AppRoute.Tab(state.tab))
+                                }
                                 state.selectedCard?.let { add(AppRoute.Detail(it.id)) }
                             }
                         }
@@ -218,6 +234,26 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                 }
+                                entry<AppRoute.Settings> {
+                                    EntryActive {
+                                        SecondaryTabPage(
+                                            tab = AppTab.SETTINGS, state = state, model = model,
+                                            accountModel = accountModel, accountState = accountState,
+                                            updateState = updateState, updateModel = updateModel,
+                                            layout = layout, topInset = topInset, railClearance = railClearance,
+                                        )
+                                    }
+                                }
+                                entry<AppRoute.SettingsChild> { route ->
+                                    EntryActive {
+                                        SecondaryTabPage(
+                                            tab = route.tab, state = state, model = model,
+                                            accountModel = accountModel, accountState = accountState,
+                                            updateState = updateState, updateModel = updateModel,
+                                            layout = layout, topInset = topInset, railClearance = railClearance,
+                                        )
+                                    }
+                                }
                                 entry<AppRoute.Detail> { route ->
                                     EntryActive {
                                         val detailState = when {
@@ -243,6 +279,8 @@ class MainActivity : ComponentActivity() {
                                 .padding(start = GlassRailMargin, top = GlassRailMargin, bottom = GlassRailMargin)
                                 .size(GlassRailWidth, 256.dp)
                             else Modifier.align(Alignment.BottomCenter)
+                                .padding(horizontal = 16.dp)
+                                .widthIn(max = 460.dp)
                             AppNavigation(state.tab, model::selectTab, placement,
                                 style = layout, backdrop = backdrop, vertical = glassRail, overVideo = glassOverVideo)
                         }

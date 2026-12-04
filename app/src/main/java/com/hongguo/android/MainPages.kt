@@ -33,12 +33,24 @@ internal sealed interface AppRoute : NavKey {
     /** The four primary destinations live on a single [HorizontalPager] under this route. */
     data object Main : AppRoute
 
-    /** A secondary destination (search, rank, account, settings, …). */
+    /** A secondary destination (search, rank, account, …). */
     data class Tab(val tab: AppTab) : AppRoute
+
+    /** The 软件设置 hub, kept on the stack so its subpages pop back onto it. */
+    data object Settings : AppRoute
+
+    /** A 设置 subpage (外观/播放/账号/存储/关于); its real parent stays below it on the stack. */
+    data class SettingsChild(val tab: AppTab) : AppRoute
 
     /** A drama detail page, identified by its card id so a leaving entry keeps its data. */
     data class Detail(val cardId: String) : AppRoute
 }
+
+/** Settings subpages are pushed on top of their parent instead of replacing it. */
+internal val SettingsSubPages = setOf(
+    AppTab.THEME_STYLE, AppTab.PLAYBACK_SETTINGS, AppTab.ACCOUNT_SETTINGS,
+    AppTab.STORAGE_SETTINGS, AppTab.ABOUT,
+)
 
 /** True only while the entry owning this scope is the active top route. */
 @Composable

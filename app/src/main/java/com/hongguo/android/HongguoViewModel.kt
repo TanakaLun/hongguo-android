@@ -337,6 +337,20 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
     fun closeAccountSettings() = navigate(accountSettingsOrigin, rememberOrigin = false)
     fun closeStorageSettings() = navigate(storageSettingsOrigin, rememberOrigin = false)
     fun closeAbout() = navigate(aboutOrigin, rememberOrigin = false)
+
+    /**
+     * The page a settings subpage was opened from. The nav stack uses it as the subpage's real
+     * parent, so a predictive-back pop reveals that page instead of swapping in another route.
+     */
+    fun navParentOf(tab: AppTab): AppTab? = when (tab) {
+        AppTab.SETTINGS -> settingsOrigin
+        AppTab.THEME_STYLE -> themeOrigin
+        AppTab.PLAYBACK_SETTINGS -> playbackSettingsOrigin
+        AppTab.ACCOUNT_SETTINGS -> accountSettingsOrigin
+        AppTab.STORAGE_SETTINGS -> storageSettingsOrigin
+        AppTab.ABOUT -> aboutOrigin
+        else -> null
+    }
     /** TV offers separate device and cloud shelves. */
     fun selectLibrarySource(cloud: Boolean) {
         librarySourceChosen = true

@@ -37,6 +37,8 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -607,19 +609,27 @@ private fun MyMainMenuCard(
     }
 }
 
+/**
+ * Settings-page header, following the Miuix example: the collapsed [TopAppBar] band (title3,
+ * Medium) with a navigation icon, instead of a hand-rolled 22sp headline.
+ */
 @Composable
 internal fun PageHeader(title: String, backLabel: String, backTag: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.testTag(backTag)) {
-            Icon(AppIcons.ArrowBack, backLabel, tint = Ink)
-        }
-        Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    }
+    TopAppBar(
+        title = title,
+        modifier = Modifier.fillMaxWidth(),
+        expandable = false,
+        color = Color.Transparent,
+        titleColor = Ink,
+        navigationIconPadding = 0.dp,
+        titlePadding = 0.dp,
+        defaultWindowInsetsPadding = false,
+        navigationIcon = {
+            IconButton(onClick = onBack, modifier = Modifier.testTag(backTag)) {
+                Icon(AppIcons.ArrowBack, backLabel, tint = Ink)
+            }
+        },
+    )
 }
 
 /** 软件设置: 4 grouped destinations (外观设置 / 播放设置 / 账号设置 / 存储设置), no footer caption. */
@@ -752,25 +762,27 @@ internal fun ThemeStyleScreen(state: HongguoUiState, model: HongguoViewModel, on
             .padding(start = 12.dp, end = 12.dp, bottom = 28.dp + navClearance),
     ) {
         PageHeader("外观设置", "返回软件设置", "theme_back", onBack)
-        SmallTitle("主题样式")
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AppThemeStyle.entries.forEach { style ->
-                        ThemeOption(
-                            style = style,
-                            selected = state.themeStyle == style,
-                            modifier = Modifier.weight(1f),
-                            previewDark = LocalHongguoPalette.current.isDark,
-                        ) { model.setThemeStyle(style) }
-                    }
-                }
-                Text(state.themeStyle.summary, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+        // The example puts the light/dark previews straight on the page, above the grouped
+        // cards, with a matching selected ring and label. Keep that rhythm for the three styles.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AppThemeStyle.entries.forEach { style ->
+                ThemeOption(
+                    style = style,
+                    selected = state.themeStyle == style,
+                    modifier = Modifier.weight(1f),
+                    previewDark = LocalHongguoPalette.current.isDark,
+                ) { model.setThemeStyle(style) }
             }
         }
+        Text(
+            text = state.themeStyle.summary,
+            color = Muted,
+            style = MiuixTheme.textStyles.body2,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        )
         SmallTitle("外观模式")
         Card(Modifier.fillMaxWidth()) {
             Column {
@@ -1328,36 +1340,29 @@ internal fun ThemeOption(
     val ring = if (selected) Orange else Color.Transparent
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .semantics { contentDescription = "${style.label}主题" }
             .testTag("theme_option_${style.key}")
-            .border(2.dp, ring, RoundedCornerShape(16.dp))
-            .background(Canvas)
-            .padding(6.dp),
+            .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ThemePreview(style, previewDark)
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .border(3.dp, ring, RoundedCornerShape(18.dp))
+                .padding(5.dp),
         ) {
-            if (selected) Box(Modifier.size(18.dp).clip(CircleShape).background(Orange), Alignment.Center) {
-                Icon(AppIcons.Check, null, Modifier.size(13.dp), tint = OnOrange)
-            } else Box(Modifier.size(18.dp).padding(1.dp).border(2.dp, Muted, CircleShape))
-            Text(
-                text = style.label,
-                color = Ink,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            ThemePreview(style, previewDark)
         }
+        Text(
+            text = style.label,
+            color = if (selected) Orange else Muted,
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
     }
 }
 

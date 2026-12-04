@@ -392,13 +392,16 @@ private val HongguoTextStyles = TextStyles(
     button = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, fontWeight = FontWeight.Medium),
     footnote1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
     footnote2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp),
-    headline1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp, fontWeight = FontWeight.Bold),
-    headline2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 20.sp, fontWeight = FontWeight.Bold),
-    subtitle = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    title1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-    title2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
-    title3 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    title4 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+    // Miuix's own ramp: headline1/2 are list-item titles (17/16sp), subtitle is the section
+    // header (14sp bold), and title1..4 are page titles. Keeping the example's sizes stops
+    // preference rows from rendering at 24sp bold.
+    headline1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 17.sp),
+    headline2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp),
+    subtitle = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+    title1 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 32.sp),
+    title2 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 24.sp),
+    title3 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 20.sp),
+    title4 = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 18.sp),
 )
 
 /**
