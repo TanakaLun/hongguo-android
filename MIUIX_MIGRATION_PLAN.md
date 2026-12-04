@@ -91,6 +91,11 @@ Use a small `ui` package for Miuix theme tokens, reusable adapters for transitio
 - [x] The floating liquid-glass navigation bar is inset 16dp from the sides and capped at 460dp, so it no
       longer touches the screen edges on phones.
 - [x] CI gate is green: `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug` on GitHub Actions.
+- [x] Merged upstream `OOIUa/hongguo-android` v0.8.7 (13 commits): split-episode playback API, landscape player
+      gestures (volume/brightness/seek, hold-to-speed), danmaku emoji, unified device+account favorites
+      (`chaseFavorites`), clock/battery in the landscape chrome, and release version `0.8.7` (53).
+- [x] The upstream gesture settings were rebuilt as Miuix `RadioButtonPreference` groups (one `Card` per
+      side) instead of the custom segmented chips; the `settings_gesture_*_<key>` tags are unchanged.
 - [ ] Device acceptance (user): navigation gestures/back, pager state, liquid glass fallback below Android 13.
 
 ## CI notes
