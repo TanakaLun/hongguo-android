@@ -112,7 +112,7 @@ internal fun MyScreen(
     val bento: @Composable () -> Unit = {
         MyBentoSection(
             latest = state.history.firstOrNull(),
-            favoriteCount = state.favorites.size,
+            favoriteCount = state.chaseFavorites.size,
             historyCount = state.history.size,
             onContinue = { entry ->
                 if (entry != null) model.openLibrary(entry) else model.selectTab(AppTab.HOME)
@@ -336,7 +336,7 @@ private fun MyBentoSection(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BentoStatTile(
-                    label = "本机收藏",
+                    label = "我的收藏",
                     count = favoriteCount,
                     icon = AppIcons.Star,
                     iconTint = AccentInk,
@@ -393,7 +393,7 @@ private fun ContinueWatchingCard(latest: LibraryEntry?, titleLines: Int, modifie
                 .padding(start = 11.dp, end = 11.dp, top = 32.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            PosterCaption("继续追剧", 10.sp, 12.sp, Color(0xFFFFCEB6), FontWeight.SemiBold)
+            PosterCaption("继续观看", 10.sp, 12.sp, Color(0xFFFFCEB6), FontWeight.SemiBold)
             PosterCaption(
                 latest?.card?.title ?: "还没有观看记录", 13.sp, 20.sp, Color.White, FontWeight.Bold,
                 maxLines = titleLines, modifier = Modifier.weight(1f, fill = false),
@@ -672,7 +672,7 @@ internal fun SystemSettingsScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(start = 60.dp, end = 16.dp))
                 SettingsHubRow(
                     title = "播放设置",
-                    subtitle = "自动连播、预加载、画中画、倍速与弹幕",
+                    subtitle = "连播、画中画、画质、倍速、弹幕与手势",
                     pill = playbackSpeedLabel(state.playbackSpeed),
                     icon = AppIcons.PlayCircle,
                     iconBg = StatusBlueSoft,
@@ -883,6 +883,54 @@ internal fun PlaybackSettingsScreen(state: HongguoUiState, model: HongguoViewMod
                 onChange = model::setDanmakuEnabled,
             )
         }
+        SmallTitle("左侧上下滑动")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                LandscapeVerticalGesture.entries.forEachIndexed { index, gesture ->
+                    if (index > 0) HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                    RadioButtonPreference(
+                        title = gesture.label,
+                        selected = state.playerGestures.leftVertical == gesture,
+                        modifier = Modifier.testTag("settings_gesture_left_" + gesture.key),
+                        onClick = { model.setLandscapeLeftGesture(gesture) },
+                    )
+                }
+            }
+        }
+        SmallTitle("右侧上下滑动")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                LandscapeVerticalGesture.entries.forEachIndexed { index, gesture ->
+                    if (index > 0) HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                    RadioButtonPreference(
+                        title = gesture.label,
+                        selected = state.playerGestures.rightVertical == gesture,
+                        modifier = Modifier.testTag("settings_gesture_right_" + gesture.key),
+                        onClick = { model.setLandscapeRightGesture(gesture) },
+                    )
+                }
+            }
+        }
+        SmallTitle("横向左右滑动")
+        Card(Modifier.fillMaxWidth()) {
+            Column {
+                LandscapeHorizontalGesture.entries.forEachIndexed { index, gesture ->
+                    if (index > 0) HorizontalDivider(color = Line.copy(alpha = 0.55f), modifier = Modifier.padding(horizontal = 16.dp))
+                    RadioButtonPreference(
+                        title = gesture.label,
+                        selected = state.playerGestures.horizontal == gesture,
+                        modifier = Modifier.testTag("settings_gesture_horizontal_" + gesture.key),
+                        onClick = { model.setLandscapeHorizontalGesture(gesture) },
+                    )
+                }
+            }
+        }
+        Text(
+            text = "仅横屏全屏播放时生效，竖屏仍保持上下滑切集；长按画面可临时加速，松手恢复。",
+            color = Muted,
+            style = MiuixTheme.textStyles.footnote1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
     }
 }
 
@@ -1097,7 +1145,7 @@ internal fun StorageSettingsScreen(
                 )
                 CacheItemRow(
                     title = "封面图片缓存",
-                    subtitle = "首页、榜单与片单剧集封面",
+                    subtitle = "首页、榜单与收藏剧集封面",
                     bytes = snapshot.imageBytes,
                     dotColor = StatusBlue,
                     enabled = !loading && !clearing && snapshot.imageBytes > 0L,
@@ -1132,7 +1180,7 @@ internal fun StorageSettingsScreen(
                     tint = StatusOk,
                 )
                 Text(
-                    text = "清理缓存仅删除临时播放与图片文件，不会移除登录状态、本机收藏和观看记录。",
+                    text = "清理缓存仅删除临时播放与图片文件，不会移除登录状态、收藏与观看记录。",
                     color = Muted,
                     fontSize = 12.sp,
                     lineHeight = 19.sp,

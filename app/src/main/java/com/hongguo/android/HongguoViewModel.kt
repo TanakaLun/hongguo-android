@@ -146,6 +146,8 @@ data class HongguoUiState(
     val resumePlayWhenReady: Boolean = true,
     /** 弹幕 rendering preferences; the per-episode comments themselves live in the player layer. */
     val danmaku: DanmakuSettings = DanmakuSettings(),
+    /** Landscape full-screen swipe gestures (brightness/volume/seek); portrait paging is unaffected. */
+    val playerGestures: PlayerGestureSettings = PlayerGestureSettings(),
     val themeStyle: AppThemeStyle = AppThemeStyle.IMMERSIVE,
     val themeMode: ThemeMode? = null,
     val navBarStyle: NavBarStyle = NavBarStyle.CLASSIC,
@@ -188,6 +190,20 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             // 档位顺序改过（稀疏在前），旧键的值含义已不同，直接换新键从默认档开始。
             density = preferences.getInt("danmaku_density_v2", DanmakuPrefs.DENSITY_DEFAULT),
         ).normalized(),
+        playerGestures = PlayerGestureSettings(
+            leftVertical = LandscapeVerticalGesture.fromKey(
+                preferences.getString(PlayerGestureSettings.PREF_LEFT_VERTICAL, null),
+                LandscapeVerticalGesture.BRIGHTNESS,
+            ),
+            rightVertical = LandscapeVerticalGesture.fromKey(
+                preferences.getString(PlayerGestureSettings.PREF_RIGHT_VERTICAL, null),
+                LandscapeVerticalGesture.VOLUME,
+            ),
+            horizontal = LandscapeHorizontalGesture.fromKey(
+                preferences.getString(PlayerGestureSettings.PREF_HORIZONTAL, null),
+                LandscapeHorizontalGesture.SEEK,
+            ),
+        ),
         themeStyle = AppThemeStyle.fromKey(preferences.getString(ThemePreferences.STYLE, null)),
         themeMode = ThemeMode.stored(preferences.getString(ThemePreferences.MODE, null),
             preferences.getBoolean(ThemePreferences.DARK_FOLLOWS_SYSTEM, false)),
@@ -574,9 +590,42 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             nextOffset = page.nextOffset, loaded = true)
     }
 
+    /** Unified favorite toggle: guest writes locally; signed-in writes to cloud; removal clears both local and cloud. */
     fun toggleFavorite(card: DramaCard) {
         val detail = state.value.detail?.takeIf { it.id == card.id }
-        library.toggleFavorite(if (detail == null) card else cardFor(detail))
+        val target = if (detail == null) card else cardFor(detail)
+        val acc = accounts.state.value
+        val owner = accounts.ownerKey
+        val signedIn = acc.sessionStatus == AccountSessionStatus.LOGGED_IN && acc.profile != null && owner != null
+        if (signedIn && target.id in acc.favoriteUncertainIds) {
+            accounts.resolveFavorite(target.id)
+            return
+        }
+        val onDevice = state.value.favorites.any { it.card.id == target.id }
+        val inAccount = state.value.historyOwnerId != null &&
+            (acc.favorites.any { it.card.id == target.id } || target.id in acc.favoriteUncertainIds)
+        if (onDevice || inAccount) {
+            removeFavorite(target)
+        } else if (signedIn) {
+            accounts.setFavorite(target, add = true, expectedOwner = owner)
+        } else {
+            library.toggleFavorite(target)
+        }
+    }
+
+    /** Removes a favorite from both device and signed-in account so no ghost copy remains. */
+    fun removeFavorite(card: DramaCard) {
+        val acc = accounts.state.value
+        val owner = accounts.ownerKey
+        val signedIn = acc.sessionStatus == AccountSessionStatus.LOGGED_IN && acc.profile != null && owner != null
+        val onDevice = state.value.favorites.any { it.card.id == card.id }
+        val inAccount = state.value.historyOwnerId != null &&
+            (acc.favorites.any { it.card.id == card.id } || card.id in acc.favoriteUncertainIds)
+        if (onDevice) library.removeFavorite(card.id)
+        if (inAccount && signedIn) {
+            if (card.id in acc.favoriteUncertainIds) accounts.resolveFavorite(card.id)
+            else accounts.setFavorite(card, add = false, expectedOwner = owner)
+        }
     }
     fun removeHistory(id: String) {
         val view = state.value
@@ -683,6 +732,21 @@ class HongguoViewModel(application: Application) : AndroidViewModel(application)
             putInt("danmaku_density_v2", next.density)
         }
         mutableState.update { it.copy(danmaku = next) }
+    }
+
+    fun setLandscapeLeftGesture(gesture: LandscapeVerticalGesture) {
+        preferences.edit { putString(PlayerGestureSettings.PREF_LEFT_VERTICAL, gesture.key) }
+        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(leftVertical = gesture)) }
+    }
+
+    fun setLandscapeRightGesture(gesture: LandscapeVerticalGesture) {
+        preferences.edit { putString(PlayerGestureSettings.PREF_RIGHT_VERTICAL, gesture.key) }
+        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(rightVertical = gesture)) }
+    }
+
+    fun setLandscapeHorizontalGesture(gesture: LandscapeHorizontalGesture) {
+        preferences.edit { putString(PlayerGestureSettings.PREF_HORIZONTAL, gesture.key) }
+        mutableState.update { it.copy(playerGestures = it.playerGestures.copy(horizontal = gesture)) }
     }
 
     fun updateQuery(value: String) {

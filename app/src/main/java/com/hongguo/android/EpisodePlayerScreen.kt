@@ -217,7 +217,6 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     var showEpisodes by rememberSaveable(detail.id) { mutableStateOf(false) }
     var showSpeed by rememberSaveable(detail.id) { mutableStateOf(false) }
     var showQuality by rememberSaveable(detail.id) { mutableStateOf(false) }
-    var showFavorites by rememberSaveable(detail.id) { mutableStateOf(false) }
     // Full screen: the drama's details beside the title instead of leaving the player for its page.
     var showInfo by rememberSaveable(detail.id) { mutableStateOf(false) }
     var showDanmaku by rememberSaveable(detail.id) { mutableStateOf(false) }
@@ -228,6 +227,16 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     var cleanScreen by rememberSaveable(detail.id) { mutableStateOf(false) }
     // Where a sideways drag across the picture began; non-null while that drag moves the progress.
     var dragSeekFrom by remember(state.video?.requestId) { mutableStateOf<Long?>(null) }
+    val brightnessController = rememberPlayerBrightnessController(active)
+    val volumeController = rememberPlayerVolumeController()
+    val gestureDensity = LocalDensity.current
+    val maxVerticalGestureSpanPx = remember(gestureDensity) { with(gestureDensity) { 360.dp.toPx() } }
+    var gestureHud by remember { mutableStateOf<Pair<LandscapeGestureKind, Float>?>(null) }
+    var renderedGestureHud by remember { mutableStateOf<Pair<LandscapeGestureKind, Float>?>(null) }
+    var verticalGestureActive by remember { mutableStateOf(false) }
+    var verticalGestureStart by remember { mutableStateOf(0f) }
+    var gestureHudToken by remember { mutableIntStateOf(0) }
+    if (gestureHud != null) renderedGestureHud = gestureHud
 
     // Model-driven manual changes (sheet selection and next button) slide like a swipe.
     // Automatic sequential连播 and small-window (小窗) playback jump silently without sliding through
@@ -266,7 +275,7 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     val selectedPageSettled = animatingSync == null && (state.lastTransitionAutomatic || pager.settledPage == selected)
     val activeVideo = state.video?.takeIf { selectedPageSettled && it.episodeId == selectedEpisodeId }
     // A temporary drag disables the owner without discarding this request's pause/resume intent.
-    val sheetOpen = showEpisodes || showSpeed || showQuality || showFavorites || showInfo || showDanmaku
+    val sheetOpen = showEpisodes || showSpeed || showQuality || showInfo || showDanmaku
     val temporaryDoubleSpeed = doubleSpeedHeld && activeVideo != null && !sheetOpen
     val holdSpeed = maxOf(2f, state.playbackSpeed)
     val playback = rememberVideoPlayback(
@@ -353,9 +362,21 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     }
     BackHandler(enabled = landscape && !touchLocked, onBack = onPlayerBack)
     LaunchedEffect(landscape) { cleanScreen = false }
+    LaunchedEffect(landscape, touchLocked, sheetOpen, inPip) {
+        if (!landscape || touchLocked || sheetOpen || inPip) {
+            verticalGestureActive = false
+            gestureHud = null
+        }
+    }
+    LaunchedEffect(verticalGestureActive, gestureHudToken) {
+        if (!verticalGestureActive && gestureHud != null) {
+            delay(750)
+            gestureHud = null
+        }
+    }
     // In full screen the controls step aside after a few seconds of playback.
-    LaunchedEffect(landscape, cleanScreen, playback.isPlaying, seeking, sheetOpen, touchLocked, controlsTimeout) {
-        if (landscape && !touchLocked && !cleanScreen && playback.isPlaying && !seeking && !sheetOpen) {
+    LaunchedEffect(landscape, cleanScreen, playback.isPlaying, seeking, verticalGestureActive, sheetOpen, touchLocked, controlsTimeout) {
+        if (landscape && !touchLocked && !cleanScreen && playback.isPlaying && !seeking && !verticalGestureActive && !sheetOpen) {
             delay(controlsTimeout)
             cleanScreen = true
         }
@@ -408,16 +429,54 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     val visibleIndex = (if (state.lastTransitionAutomatic && !pager.isScrollInProgress) selected else pager.currentPage)
         .coerceIn(detail.episodes.indices)
     val visibleEpisode = detail.episodes[visibleIndex]
-    val favorite = state.favorites.any { it.card.id == detail.id }
+    val favorite = state.chaseFavorites.any { it.entry.card.id == detail.id }
     val cloudState = accountModel?.state?.collectAsStateWithLifecycle()?.value
-    val cloudFavorite = cloudState?.let { account ->
+    val favoriteBusy = cloudState?.favoriteBusyIds?.contains(detail.id) == true
+    val anyFavorite = favorite || (cloudState?.let { account ->
         account.sessionStatus == AccountSessionStatus.LOGGED_IN && account.favorites.any { it.card.id == detail.id }
-    } == true
-    val anyFavorite = favorite || cloudFavorite
+    } == true)
     val card = state.selectedCard ?: DramaCard(detail.id, detail.title, detail.cover, detail.episodes.size, detail.summary)
     // Both option lists open directly above the corresponding button.
     var playerOrigin by remember { mutableStateOf(Offset.Zero) }
     var pagerHeightPx by remember { mutableIntStateOf(0) }
+    val landscapeVerticalDrag: (LandscapeGestureKind, LandscapeDragPhase, Float) -> Boolean = vertical@{ kind, phase, totalDy ->
+        if (!landscape || touchLocked || sheetOpen || inPip) return@vertical false
+        when (phase) {
+            LandscapeDragPhase.START -> {
+                if (seeking || doubleSpeedHeld) return@vertical false
+                val start = when (kind) {
+                    LandscapeGestureKind.BRIGHTNESS -> brightnessController.readLevel()
+                    LandscapeGestureKind.VOLUME -> volumeController.readLevel()
+                    LandscapeGestureKind.HORIZONTAL_SEEK -> return@vertical false
+                }
+                verticalGestureStart = start
+                verticalGestureActive = true
+                gestureHud = kind to start
+                true
+            }
+            LandscapeDragPhase.MOVE -> {
+                if (!verticalGestureActive) return@vertical false
+                val next = adjustedVerticalGestureLevel(
+                    startLevel = verticalGestureStart,
+                    totalDy = totalDy,
+                    containerHeight = pagerHeightPx.coerceAtLeast(1).toFloat(),
+                    maxSpanPx = maxVerticalGestureSpanPx,
+                )
+                val applied = when (kind) {
+                    LandscapeGestureKind.BRIGHTNESS -> brightnessController.applyLevel(next)
+                    LandscapeGestureKind.VOLUME -> volumeController.applyLevel(next)
+                    LandscapeGestureKind.HORIZONTAL_SEEK -> return@vertical false
+                }
+                gestureHud = kind to applied
+                true
+            }
+            LandscapeDragPhase.END, LandscapeDragPhase.CANCEL -> {
+                verticalGestureActive = false
+                gestureHudToken++
+                true
+            }
+        }
+    }
     var speedAnchor by remember { mutableStateOf<Rect?>(null) }
     var qualityAnchor by remember { mutableStateOf<Rect?>(null) }
     var pendingQualityNotice by remember(detail.id) { mutableStateOf<Pair<Long, String>?>(null) }
@@ -502,8 +561,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                             }
                         }
                     }
-                    // A tap shows or hides the controls and a double tap anywhere plays or pauses. The progress moves
-                    // only by holding until 2× and then dragging sideways (no side double-tap skips, issue #3).
+                    // A tap toggles controls and a double tap toggles playback. Swipe sideways to seek
+                    // when enabled. Once a long press starts, moving keeps the temporary speed until release.
                     if (!touchLocked) PlayerInteractionLayer(modifier = Modifier.fillMaxSize().testTag("player_toggle"),
                         enabled = !sheetOpen && !inPip, onTap = { cleanScreen = !cleanScreen },
                         onDoubleTap = { togglePlayback() },
@@ -514,7 +573,9 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                         onAccessibilityClick = togglePlayback,
                         accessibilityActions = listOf(
                             (if (cleanScreen) "显示控制栏" else "隐藏控制栏") to { cleanScreen = !cleanScreen },
-                        ), onSeekDrag = seekDrag)
+                        ), onSeekDrag = seekDrag,
+                        landscapeGestures = if (landscape) state.playerGestures else null,
+                        onLandscapeVerticalDrag = if (landscape) landscapeVerticalDrag else null)
                 }
                 when {
                     // The small window shows only the picture, or a small spinner while the next one loads.
@@ -561,7 +622,15 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
             val target = (playback.durationMs * dragFraction).toLong()
             SeekDragBadge(target, playback.durationMs, target - dragFrom, Modifier.align(Alignment.Center))
         }
-        // Holding plays at 2× with the controls gone; the pill says so until release or a drag takes over.
+        AnimatedVisibility(
+            visible = gestureHud != null && landscape && !touchLocked && !inPip && dragFrom == null,
+            modifier = Modifier.align(Alignment.Center),
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(180)),
+        ) {
+            renderedGestureHud?.let { (kind, level) -> PlayerGestureHud(kind, level) }
+        }
+        // Holding plays at 2× with the controls gone; the pill says so until release.
         AnimatedVisibility(temporaryDoubleSpeed, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp),
             enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
             Row(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = .5f))
@@ -583,10 +652,11 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 onTitle = if (landscape) ({ showInfo = true }) else null,
                 // Full screen has no title row above the seek bar, so 收藏 moves up here, as on iOS.
                 favorite = anyFavorite,
-                onFavorites = if (landscape) ({ showFavorites = true }) else null,
+                onFavorites = if (landscape) ({ if (!favoriteBusy) model.toggleFavorite(card) }) else null,
                 onPictureInPicture = if (pip.supported && activeVideo != null) {
                     { if (!pip.enter()) Toast.makeText(context, "系统未允许小窗播放，可在系统设置中为本应用开启画中画", Toast.LENGTH_LONG).show() }
-                } else null)
+                } else null,
+                showSystemStatus = landscape)
         }
 
         // Just under a picture wider than tall, as in the official app; landscape is already full screen.
@@ -624,8 +694,8 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     qualityButton()
-                    TextButton(onClick = { showFavorites = true }, modifier = Modifier.testTag("player_favorite_options")
-                        .semantics { contentDescription = "收藏选项" }) {
+                    TextButton(onClick = { model.toggleFavorite(card) }, enabled = !favoriteBusy, modifier = Modifier.testTag("player_favorite_options")
+                        .semantics { contentDescription = if (anyFavorite) "取消收藏" else "收藏" }) {
                         Icon(if (anyFavorite) AppIcons.StarFilled else AppIcons.Star, null,
                             tint = if (anyFavorite) Orange else Color.White, modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(5.dp))
@@ -728,12 +798,6 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
                 model.playEpisode(index)
             }
         }
-        PlayerSidePanel(visible = landscape && showFavorites, onDismiss = { showFavorites = false }, tag = "player_favorite_panel") {
-            FavoriteOptions(detail, card, favorite, model, accountModel, onSignIn = {
-                showFavorites = false
-                model.selectTab(AppTab.ACCOUNT)
-            })
-        }
         PlayerSidePanel(visible = landscape && showInfo, onDismiss = { showInfo = false }, tag = "player_info_panel", fromStart = true) {
             DramaInfo(detail, selected, Modifier.weight(1f), onEpisodes = { showInfo = false; showEpisodes = true })
         }
@@ -756,18 +820,6 @@ private fun EpisodePager(state: HongguoUiState, model: HongguoViewModel, detail:
     }
 
     // Portrait keeps bottom sheets; full screen uses the side panels above.
-    if (showFavorites && !landscape) {
-        ModalBottomSheet(onDismissRequest = { showFavorites = false }, containerColor = PlayerPanelColor, contentColor = Color.White) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 23.dp).navigationBarsPadding()) {
-                FavoriteOptions(detail, card, favorite, model, accountModel, onSignIn = {
-                    showFavorites = false
-                    model.selectTab(AppTab.ACCOUNT)
-                })
-                Spacer(Modifier.height(22.dp))
-            }
-        }
-    }
-
     if (showEpisodes && !landscape) {
         ModalBottomSheet(onDismissRequest = { showEpisodes = false }, containerColor = PlayerPanelColor, contentColor = Color.White) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
@@ -812,40 +864,6 @@ private fun DramaInfo(detail: DramaDetail, selected: Int, modifier: Modifier = M
     TextButton(onClick = onEpisodes, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("player_info_episodes")) {
         Text("选集 · 全 ${detail.episodes.size} 集", color = Color.White, fontSize = 14.sp)
         Icon(AppIcons.ChevronRight, null, tint = Color.White.copy(alpha = .8f), modifier = Modifier.size(20.dp))
-    }
-}
-
-/** 收藏这部剧: the local list and, when signed in, the account's. Shared by the portrait sheet and full-screen panel. */
-@Composable
-private fun FavoriteOptions(detail: DramaDetail, card: DramaCard, favorite: Boolean, model: HongguoViewModel,
-                            accountModel: AccountViewModel?, onSignIn: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("收藏这部剧", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Text(detail.title, color = Color.White.copy(alpha = .62f), fontSize = 13.sp,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            Icon(AppIcons.Bookmark, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(24.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("本机收藏", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Text("保存在当前设备", color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
-            }
-            TextButton(onClick = { model.toggleFavorite(card) }, modifier = Modifier.testTag("favorite_toggle")
-                .semantics { contentDescription = if (favorite) "取消本机收藏" else "加入本机收藏" }) {
-                Text(if (favorite) "已收藏" else "加入收藏", color = if (favorite) Color(0xFFFFA184) else Color.White, fontSize = 13.sp)
-            }
-        }
-        if (accountModel != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                Icon(AppIcons.Cloud, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(24.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("红果账号收藏", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Text("与手机端账号同步", color = Color.White.copy(alpha = .6f), fontSize = 12.sp)
-                }
-                AccountFavoriteAction(card, accountModel, dark = true, compact = true, onSignIn = onSignIn)
-            }
-        }
     }
 }
 
@@ -897,6 +915,8 @@ internal fun PlayerTopBar(
     onFavorites: (() -> Unit)? = null,
     /** Opens the drama's detail page from [title]; only the title's words and chevron respond. */
     onTitle: (() -> Unit)? = null,
+    /** Shows live system clock and battery in landscape full screen while the system status bar is hidden. */
+    showSystemStatus: Boolean = false,
 ) {
     val safeInsets = statusBarInsets.union(cutoutInsets).only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     Column(modifier.fillMaxWidth().testTag("player_top_bar")
@@ -924,12 +944,16 @@ internal fun PlayerTopBar(
                 Text("第 $episodeIndex 集 / 共 $episodeCount 集", color = Color.White, fontSize = labelSize,
                     fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
             }
+            if (showSystemStatus) {
+                Spacer(Modifier.width(8.dp))
+                PlayerSystemStatusIndicator()
+            }
             if (onPictureInPicture != null) IconButton(onClick = onPictureInPicture,
                 modifier = Modifier.testTag("player_pip").semantics { contentDescription = "小窗播放" }) {
                 Icon(AppIcons.PictureInPicture, null, tint = Color.White, modifier = Modifier.size(23.dp))
             }
             if (onFavorites != null) IconButton(onClick = onFavorites,
-                modifier = Modifier.testTag("player_favorite_options").semantics { contentDescription = "收藏选项" }) {
+                modifier = Modifier.testTag("player_favorite_options").semantics { contentDescription = if (favorite) "取消收藏" else "收藏" }) {
                 Icon(if (favorite) AppIcons.StarFilled else AppIcons.Star, null,
                     tint = if (favorite) Orange else Color.White, modifier = Modifier.size(24.dp))
             }

@@ -163,6 +163,7 @@ internal fun SecondaryTabPage(
                 accountPageVisit = state.accountPageVisit,
                 onOpenHistory = model::openPlayHistory,
                 onOpenLibrary = model::openLibrary,
+                onRemoveFavorite = model::removeFavorite,
                 onAccountSettings = { model.selectTab(AppTab.ACCOUNT_SETTINGS) },
                 latestHistory = state.history.firstOrNull(),
                 historyCount = state.history.size,
@@ -181,6 +182,7 @@ internal fun SecondaryTabPage(
             AppTab.ACCOUNT_SETTINGS -> AccountSettingsScreen(
                 accountModel,
                 historyCount = state.history.size,
+                favoriteCount = state.chaseFavorites.size,
                 onOpenHistory = model::openPlayHistory,
                 onOpenAccount = { model.selectTab(AppTab.ACCOUNT) },
                 onBack = model::closeAccountSettings,
